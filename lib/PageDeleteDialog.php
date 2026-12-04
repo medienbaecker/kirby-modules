@@ -32,7 +32,13 @@ class PageDeleteDialog extends PageDeleteDialogController
       ]);
     }
 
-    return parent::submit();
+    $response = parent::submit();
+
+    if ($this->page->isModule()) {
+      $response['event'] = ['page.delete', 'model.update'];
+    }
+
+    return $response;
   }
 
   protected function hasOtherSubpages(): bool

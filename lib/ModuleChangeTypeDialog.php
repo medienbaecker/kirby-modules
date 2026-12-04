@@ -83,7 +83,7 @@ class ModuleChangeTypeDialog extends ModuleDialog
       ModuleSectionRoutes::reconcileVisibility($module);
     }
 
-    return ['event' => 'model.update'];
+    return ['event' => ['page.changeTemplate', 'model.update']];
   }
 
   // Modules without a blueprint are plain pages, whose blueprints()

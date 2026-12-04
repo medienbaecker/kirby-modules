@@ -35,6 +35,6 @@ class ModuleChangeSlugDialog extends ModuleDialog
     } catch (DuplicateException $e) {
       throw new DuplicateException(tt('modules.changeAnchor.duplicate', ['anchor' => $e->getData()['slug']]));
     }
-    return ['event' => 'model.update'];
+    return ['event' => ['page.changeSlug', 'model.update']];
   }
 }

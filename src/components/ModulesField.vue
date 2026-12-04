@@ -294,7 +294,6 @@ export default {
     this.$events.on("modules.published", this._onPublished);
     this.$events.on("content.discard", this._onDiscard);
     this.$events.on("modules.dirty", this._onDescendantDirty);
-    this.$events.on("page.delete", this.notifyPreview);
   },
   mounted() {
     document.addEventListener("mousedown", this.onClickOutside);
@@ -312,7 +311,6 @@ export default {
     this.$events.off("modules.published", this._onPublished);
     this.$events.off("content.discard", this._onDiscard);
     this.$events.off("modules.dirty", this._onDescendantDirty);
-    this.$events.off("page.delete", this.notifyPreview);
     document.removeEventListener("mousedown", this.onClickOutside);
   },
 
@@ -524,16 +522,22 @@ export default {
         this.handleError(e);
       }
     },
-    changeType(module) {
-      this.$dialog("modules/change-type/" + this.$api.pages.id(module.id), {
+    openDialogAndRefetch(path) {
+      this.$dialog(path, {
         on: {
-          success: () => {
+          success: async (response) => {
             this.$panel.dialog.close();
-            this.fetch();
-            this.notifyPreview();
+            await this.fetch();
+            await this.$nextTick();
+            for (const event of [].concat(response.event ?? [])) {
+              this.$events.emit(event, response);
+            }
           },
         },
       });
+    },
+    changeType(module) {
+      this.openDialogAndRefetch("modules/change-type/" + this.$api.pages.id(module.id));
     },
     moveModule(module) {
       this.$dialog("modules/move/" + this.$api.pages.id(module.id), {
@@ -573,7 +577,7 @@ export default {
     },
 
     changeSlug(module) {
-      this.$dialog("modules/change-slug/" + this.$api.pages.id(module.id));
+      this.openDialogAndRefetch("modules/change-slug/" + this.$api.pages.id(module.id));
     },
 
     async sortModule(module, direction) {
@@ -651,11 +655,7 @@ export default {
     },
 
     remove(module) {
-      this.$dialog(this.$api.pages.url(module.id, "delete"), {
-        query: {
-          redirect: this.parent,
-        },
-      });
+      this.openDialogAndRefetch(this.$api.pages.url(module.id, "delete"));
     },
 
     // Per-module promise chain: concurrent saves could land out of
