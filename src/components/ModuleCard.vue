@@ -237,6 +237,16 @@ export default {
       ];
     },
   },
+  watch: {
+    expanded: "resizeTextareas",
+    activeTab: "resizeTextareas",
+  },
+  methods: {
+    async resizeTextareas() {
+      await this.$nextTick();
+      this.$library.autosize.update(this.$el.querySelectorAll("textarea"));
+    },
+  },
 };
 </script>
 
