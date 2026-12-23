@@ -48,6 +48,8 @@ const REFRESH_EVENTS = [
   "page.duplicate",
 ];
 
+const SAVE_INTERVAL = 500;
+
 const fields = new Set();
 const moduleRequests = new Set();
 const pageRequests = new Set();
@@ -69,7 +71,9 @@ function wrapContentRequest(panel) {
     if (method === "publish") {
       for (const field of fields) field.saveMerged();
     }
-    const request = Promise.allSettled(moduleRequests)
+    for (const field of fields) field.flushChanges();
+    const saved = method === "publish" ? Promise.all(moduleRequests) : Promise.allSettled(moduleRequests);
+    const request = saved
       .then(() => original(method, clean, env))
       .finally(() => pageRequests.delete(request));
     pageRequests.add(request);
@@ -217,9 +221,12 @@ export default {
   },
 
   watch: {
-    "$panel.language.code"() {
+    "$panel.language.code"(language, previous) {
+      this.saveMerged(previous);
+      this.flushChanges();
       this.fieldData = {};
       this.changes = {};
+      this.drafts = {};
       this._merged = {};
       this._onReload();
     },
@@ -300,6 +307,7 @@ export default {
   },
   unmounted() {
     this.saveMerged();
+    this.flushChanges();
     fields.delete(this);
     for (const event of REFRESH_EVENTS) {
       this.$events.off(event, this._onRefresh);
@@ -372,7 +380,7 @@ export default {
 
     reconcileState() {
       const currentIds = new Set(this.modules.map((m) => m.id));
-      const trackingMaps = [this.changes, this.fieldData, this.expanded, this.loadingModules];
+      const trackingMaps = [this.changes, this.fieldData, this.expanded, this.loadingModules, this._merged];
 
       for (const map of trackingMaps) {
         for (const id of Object.keys(map)) {
@@ -509,9 +517,9 @@ export default {
         const pending = this.drafts[module.id] ?? this.changes[module.id];
         const original = this.fieldData[module.id]?.original;
         if (pending && JSON.stringify(pending) !== original) {
-          await this.queueChanges(module.id, () =>
-            this.$api.post(this.$api.pages.url(module.id, "changes/save"), pending, { silent: true }),
-          );
+          const saved = this.queueChanges(module.id, pending);
+          this.flushChanges();
+          await saved;
         }
         const { id } = await this.$api.post(
           this.fieldUrl + "/duplicate/" + this.$api.pages.id(module.id),
@@ -658,15 +666,40 @@ export default {
       this.openDialogAndRefetch(this.$api.pages.url(module.id, "delete"));
     },
 
-    // Per-module promise chain: concurrent saves could land out of
-    // order, and a publish could beat an in-flight save to the disk.
-    queueChanges(moduleId, request) {
-      const chains = (this._changesChains ??= {});
-      const next = (chains[moduleId] || Promise.resolve()).then(request, request);
-      chains[moduleId] = next.catch(() => { });
-      moduleRequests.add(next);
-      next.finally(() => moduleRequests.delete(next)).catch(() => { });
-      return next;
+    queueChanges(moduleId, values, action = () => "save", language = this.$panel.language.code) {
+      const key = moduleId + ":" + language;
+      const queued = (this._queuedChanges ??= {});
+      if (queued[key]) {
+        Object.assign(queued[key], { values, action });
+        return queued[key].request;
+      }
+
+      const entry = (queued[key] = { values, action });
+      const flushed = new Promise((resolve) => (entry.flush = resolve));
+      const requests = (this._changesRequests ??= {});
+      const started = (this._changesStarted ??= {});
+      const request = Promise.allSettled([requests[key], ...pageRequests]).then(async () => {
+        const remaining = (started[key] ?? 0) + SAVE_INTERVAL - Date.now();
+        if (remaining > 0) {
+          await Promise.race([flushed, new Promise((resolve) => setTimeout(resolve, remaining))]);
+        }
+        delete queued[key];
+        started[key] = Date.now();
+        await this.$api.post(
+          this.$api.pages.url(moduleId, "changes/" + entry.action()),
+          entry.values,
+          { silent: true, headers: language ? { "x-language": language } : {} },
+        );
+        return entry.values;
+      });
+      entry.request = requests[key] = request;
+      moduleRequests.add(request);
+      request.finally(() => moduleRequests.delete(request)).catch(() => { });
+      return request;
+    },
+
+    flushChanges() {
+      for (const entry of Object.values(this._queuedChanges ?? {})) entry.flush();
     },
 
     // Module changes are saved to each module's _changes version immediately,
@@ -681,37 +714,40 @@ export default {
       // The form shows these values right away. Saves are queued, so the
       // form would otherwise snap back to older values while typing.
       this.drafts[module.id] = values;
+      const language = this.$panel.language.code;
+      const key = module.id + ":" + language;
       this._draftSeq ??= {};
-      const seq = (this._draftSeq[module.id] = (this._draftSeq[module.id] ?? 0) + 1);
+      const seq = (this._draftSeq[key] = (this._draftSeq[key] ?? 0) + 1);
       const settle = () => {
-        if (this._draftSeq[module.id] !== seq) return;
+        if (this._draftSeq[key] !== seq || this.$panel.language.code !== language) return;
         delete this.drafts[module.id];
         this.notifyPreview();
       };
 
-      if (isOriginal(values)) {
-        delete this.changes[module.id];
-        this.queueChanges(module.id, () =>
-          this.$api.post(this.$api.pages.url(module.id, "changes/discard"), {}, { silent: true }),
-        ).catch(() => { }).finally(settle);
-      } else {
-        try {
-          await this.queueChanges(module.id, () =>
-            this.$api.post(this.$api.pages.url(module.id, "changes/save"), values, { silent: true }),
-          );
-          // Commit local state only after the server accepts; otherwise a
-          // 423 leaves the parent dirty with nothing the user can publish.
-          const latest = this.drafts[module.id] ?? values;
-          if (!isOriginal(latest)) {
-            this.changes[module.id] = latest;
-          }
-        } catch (e) {
-          settle();
-          this.handleError(e);
-          return;
+      try {
+        const saved = await this.queueChanges(module.id, values, () =>
+          isOriginal(values) ? "discard" : "save",
+        );
+        if (this.$panel.language.code !== language) return;
+        // Commit local state only after the server accepts; otherwise a
+        // 423 leaves the parent dirty with nothing the user can publish.
+        const latest = this._merged[module.id] ?? saved;
+        if (isOriginal(latest)) {
+          delete this.changes[module.id];
+        } else {
+          this.changes[module.id] = latest;
         }
+      } catch (e) {
+        if (this._draftSeq[key] !== seq) return;
         settle();
+        const exists = this.modules.some((m) => m.id === module.id);
+        if (exists && this.$panel.language.code === language && !e?.details?.isLocked) {
+          this.mergeValues(module, values);
+        }
+        this.handleError(e);
+        return;
       }
+      settle();
 
       this.syncDirtyState();
     },
@@ -727,13 +763,14 @@ export default {
       this.syncDirtyState();
     },
 
-    saveMerged() {
+    saveMerged(language) {
       for (const [id, values] of Object.entries(this._merged)) {
-        this.queueChanges(id, () =>
-          this.$api.post(this.$api.pages.url(id, "changes/save"), values, { silent: true }),
-        ).catch((e) => this.handleError(e));
+        this.queueChanges(id, values, undefined, language)
+          .then(() => {
+            if (this._merged[id] === values) delete this._merged[id];
+          })
+          .catch((e) => this.handleError(e));
       }
-      this._merged = {};
     },
 
     async settleChanges(action) {
