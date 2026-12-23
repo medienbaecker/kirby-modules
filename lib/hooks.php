@@ -60,9 +60,10 @@ return [
 
     try {
       if ($action === 'publish') ModuleChangesCascade::publish($model);
-      if ($action === 'discard') ModuleChangesCascade::discard($model);
+      if ($action === 'discard' && get('cascade') !== false) ModuleChangesCascade::discard($model);
     } finally {
       try {
+        if ($isModule) HostLock::sync($model);
         if ($host && ($isModule || ModulesField::names($host) !== [])) {
           HostLock::sync($host);
         }

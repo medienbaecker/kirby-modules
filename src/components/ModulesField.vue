@@ -685,9 +685,10 @@ export default {
         }
         delete queued[key];
         started[key] = Date.now();
+        const changesAction = entry.action();
         await this.$api.post(
-          this.$api.pages.url(moduleId, "changes/" + entry.action()),
-          entry.values,
+          this.$api.pages.url(moduleId, "changes/" + changesAction),
+          changesAction === "discard" ? { cascade: false } : entry.values,
           { silent: true, headers: language ? { "x-language": language } : {} },
         );
         return entry.values;
