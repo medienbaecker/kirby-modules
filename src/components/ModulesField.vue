@@ -775,6 +775,7 @@ export default {
     },
 
     async settleChanges(action) {
+      await Promise.allSettled(moduleRequests);
       const ids = new Set([
         ...Object.keys(this.changes),
         ...this.serverPendingIds,
