@@ -1,5 +1,6 @@
 # git
 .gitattributes export-ignore
+.editorconfig export-ignore
 .gitignore export-ignore
 
 # composer

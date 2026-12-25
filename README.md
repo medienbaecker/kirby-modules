@@ -208,7 +208,7 @@ fields:
 
 <img width="1132" height="584" alt="Screenshot of the module create dialog with a Headline field added below the anchor" src=".github/create-fields.webp" />
 
-Use it for the things worth setting before the module exists; everything else is edited inline afterwards. Only fields that fit in a dialog work here: text, number, select, date, toggle, link and the like. A textarea, blocks or structure field (or the reserved name `title`) can't be shown and raises an error. That's why the example asks only for the `headline`; the `text` body is a textarea, so you fill it in inline. A `required` field has to be listed here or have a `default`. Kirby normally creates a page as a draft to finish later; a module skips that, so every required field must be satisfied at creation.
+Use it for the things worth setting before the module exists; everything else is edited inline afterwards. Only fields that fit in a dialog work here: text, number, select, date, toggle, link and the like. A textarea, blocks or structure field (or the reserved name `title`) can't be shown and raises an error. That's why the example asks only for the `headline`; the `text` body is a textarea, so you fill it in inline. A module with a `required` field that is neither listed here nor has a `default` can still be created, but it starts hidden, even with `autopublish`, and can only be made visible once the field is filled in.
 
 #### Filling the anchor automatically
 
@@ -383,7 +383,8 @@ The `filePool` method resolves to the right files collection regardless of where
 
 - On a **module**, returns the host page's files (the module's grandparent: the page that owns the modules container).
 - On any other page, the page's own files.
-- On the site, file, or user, that model's own files.
+- On the site or a user, that model's own files.
+- On a file, the same as on the page, site or user it belongs to.
 
 Use it as the `query` of any files field that should follow this rule:
 
@@ -403,6 +404,13 @@ Override the model for _all_ module types via config:
 ```php
 // site/config/config.php
 'medienbaecker.modules.model' => CustomModulePage::class,
+```
+
+```php
+// site/models/custom-module.php
+class CustomModulePage extends Medienbaecker\Modules\ModulePage {
+  // your methods
+}
 ```
 
 Or override a _single_ module type via `site/models/` (as you would with any regular page):

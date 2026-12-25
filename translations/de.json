@@ -34,7 +34,7 @@
   "license.error.empty": "Bitte gib einen Lizenzschlüssel ein.",
   "license.error.invalid": "Ungültiger Lizenzschlüssel. Bitte überprüfe deine Eingabe.",
   "license.active.info": "Vielen Dank! Deine Unterstützung bedeutet mir viel ♥",
-  "license.remove.text": "Die Lizenz wird von dieser Seite entfernt. Du kannst sie jederzeit mit demselben Lizenzschlüssel erneut aktivieren.",
+  "license.remove.text": "Die Lizenz wird von dieser Website entfernt. Du kannst sie jederzeit mit demselben Lizenzschlüssel erneut aktivieren.",
   "license.remove.submit": "Entfernen",
   "license.portal": "Kundenportal",
   "error.max.plural": "Das Feld „{field}“ darf höchstens {max} Module enthalten",
