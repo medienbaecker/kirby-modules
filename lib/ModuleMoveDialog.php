@@ -92,7 +92,7 @@ class ModuleMoveDialog extends ModuleDialog
     $pages = new Pages([]);
 
     foreach (ModulesField::names($parent) as $name) {
-      foreach ($parent->find($name)?->children() ?? [] as $module) {
+      foreach (ModulesField::findContainer($parent, $name)?->children() ?? [] as $module) {
         if (
           $module->isNot($this->module) &&
           $module->isListable() &&

@@ -285,7 +285,7 @@ Type names work with or without the `module.` prefix.
 
 ### Multiple fields
 
-Each field's name (the YAML key) becomes its container's slug, so a page can have several independent module areas:
+Each field's name (the YAML key) becomes its container's slug (`side_bar` becomes `side-bar`), so a page can have several independent module areas:
 
 ```yml
 fields:

@@ -363,11 +363,11 @@ class ModuleSectionRoutes
 
   public static function createContainer(ModelWithContent $model, string $slug, ?string $headline = null): Page
   {
-    if ($container = $model->find($slug)) {
+    if ($container = ModulesField::findContainer($model, $slug)) {
       return $container;
     }
 
-    $headline ??= Str::ucfirst(str_replace('-', ' ', $slug));
+    $headline ??= Str::ucfirst(str_replace(['-', '_'], ' ', $slug));
 
     return kirby()->impersonate('kirby', fn() => $model->createChild([
       'content'  => ['title' => $headline],
@@ -385,11 +385,11 @@ class ModuleSectionRoutes
 
   private static function fieldAutopublish(?Page $container): ?bool
   {
-    if (!$container || !($host = $container->parentModel())) {
+    if (!$container) {
       return null;
     }
     try {
-      $field = ModulesField::for($host, $container->slug());
+      $field = ModulesField::forContainer($container);
     } catch (\Throwable) {
       return null;
     }

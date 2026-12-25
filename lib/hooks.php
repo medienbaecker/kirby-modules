@@ -120,7 +120,7 @@ return [
       throw new PermissionException(t('modules.move.notallowed'));
     }
 
-    $targetField = ModulesField::for($parent->parentModel(), $parent->slug());
+    $targetField = ModulesField::forContainer($parent);
 
     if (!$targetField) {
       throw new PermissionException(t('modules.move.notallowed'));

@@ -14,11 +14,12 @@ use Kirby\Form\Mixin;
 use Kirby\Reflection\Attributes\Prop;
 use Kirby\Toolkit\A;
 use Kirby\Toolkit\I18n;
+use Kirby\Toolkit\Str;
 
 /**
  * Lists the modules of a page or the site. The modules are
- * the children of a hidden container page, which shares
- * the field's name as its slug.
+ * the children of a hidden container page, whose slug is
+ * the field's name (`side_bar` becomes `side-bar`).
  */
 class ModulesField extends DisplayField
 {
@@ -166,7 +167,7 @@ class ModulesField extends DisplayField
    */
   public function container(): Page|null
   {
-    return $this->model()->find($this->name());
+    return static::findContainer($this->model(), $this->name());
   }
 
   /**
@@ -233,9 +234,36 @@ class ModulesField extends DisplayField
   public static function forModule(Page $module): static|null
   {
     $container = $module->parent();
-    $host      = $container?->parentModel();
 
-    return $host ? static::for($host, $container->slug()) : null;
+    return $container ? static::forContainer($container) : null;
+  }
+
+  /**
+   * The modules field a container page belongs to
+   */
+  public static function forContainer(Page $container): static|null
+  {
+    $host = $container->parentModel();
+
+    foreach (static::names($host) as $name) {
+      if (static::findContainer($host, $name)?->is($container)) {
+        return static::for($host, $name);
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * The container page of the modules field with the given name
+   */
+  public static function findContainer(
+    ModelWithContent $model,
+    string $name
+  ): Page|null {
+    $container = $model->find($name) ?? $model->find(Str::slug($name));
+
+    return $container?->isModuleContainer() ? $container : null;
   }
 
   /**

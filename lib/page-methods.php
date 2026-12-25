@@ -12,8 +12,7 @@ return [
   // Creates a real, persisted module (unlike Module::factory, which is
   // render-only). The container is created when missing, same as in the Panel.
   'createModule' => function (array $props, string $container = 'modules') {
-    $modulesContainer = $this->find($container)
-      ?? ModuleSectionRoutes::createContainer($this, $container);
+    $modulesContainer = ModuleSectionRoutes::createContainer($this, $container);
 
     $template = ModuleRegistry::template($props['type'] ?? $props['template'] ?? null);
 
@@ -46,7 +45,7 @@ return [
   // too and must stay unaddressable without proof of access.
   'modules' => function (string $container = 'modules') {
     $modules = new ModulesCollection;
-    $modulesContainer = $this->find($container);
+    $modulesContainer = ModulesField::findContainer($this, $container);
     if (!$modulesContainer) return $modules;
 
     $previewSlug = get('_module');
@@ -75,7 +74,7 @@ return [
     if ($this->version('changes')->exists('current')) return true;
 
     foreach (ModulesField::names($this) as $name) {
-      $container = $this->find($name);
+      $container = ModulesField::findContainer($this, $name);
       if (!$container) continue;
 
       foreach ($container->children() as $module) {
@@ -101,7 +100,7 @@ return [
   'filePool' => function () {
     $owner = $this instanceof File ? $this->parent() : $this;
     if ($owner instanceof Page && $owner->isModule()) {
-      return $owner->parent()?->parent()?->files() ?? $owner->files();
+      return $owner->parent()->parentModel()->files();
     }
     return $owner->files();
   }

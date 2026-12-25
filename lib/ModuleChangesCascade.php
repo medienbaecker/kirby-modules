@@ -13,7 +13,7 @@ class ModuleChangesCascade
   private static function descendants(Page|Site $model): Generator
   {
     foreach (ModulesField::names($model) as $name) {
-      $container = $model->find($name);
+      $container = ModulesField::findContainer($model, $name);
       if (!$container) continue;
 
       foreach ($container->children() as $child) {
