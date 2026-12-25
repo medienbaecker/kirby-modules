@@ -152,9 +152,10 @@ export default {
         {
           icon: "sort",
           title: this.$t("sort"),
-          class: "k-sort-handle",
+          class: p.sort ? "k-sort-handle" : undefined,
           disabled: !p.sort,
           key: (e) => {
+            if (!p.sort) return;
             if (e.key === "ArrowUp") { e.preventDefault(); this.$emit("sort", -1); }
             if (e.key === "ArrowDown") { e.preventDefault(); this.$emit("sort", 1); }
           },

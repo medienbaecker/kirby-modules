@@ -399,7 +399,7 @@ export default {
 
       // Server-side _changes not tracked locally (e.g. from a previous session)
       this.serverPendingIds = this.modules
-        .filter((m) => m.hasPendingChanges && !this.changes[m.id] && !m.isLocked)
+        .filter((m) => m.hasPendingChanges && !this.changes[m.id] && !m.isLocked && m.permissions.update)
         .map((m) => m.id);
 
       this.syncDirtyState();

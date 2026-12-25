@@ -25,6 +25,7 @@ class ModulesField extends DisplayField
 {
   use Mixin\EmptyState;
   use Mixin\Max;
+  use Mixin\Sortable;
 
   /**
    * Whether new modules are visible right away. Overrides
@@ -298,7 +299,11 @@ class ModulesField extends DisplayField
    */
   public function modules(): array
   {
-    return $this->children()->values(ModuleSectionItem::for(...));
+    return $this->children()->values(function (Page $module) {
+      $item = ModuleSectionItem::for($module);
+      $item['permissions']['sort'] = $item['permissions']['sort'] && $this->sortable();
+      return $item;
+    });
   }
 
   /**
