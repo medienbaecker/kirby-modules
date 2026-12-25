@@ -129,7 +129,7 @@ export default {
 
 .k-module-types {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 50% - var(--spacing-3)), 1fr));
   gap: var(--spacing-3);
 }
 
@@ -163,5 +163,6 @@ export default {
   padding: var(--spacing-2);
   font-size: var(--text-sm);
   line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 </style>
