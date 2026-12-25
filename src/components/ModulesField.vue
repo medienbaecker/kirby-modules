@@ -13,7 +13,7 @@
           :expanded="expanded[module.id] === true" :loading="!!loadingModules[module.id]"
           :selected="selectedModule === module.id" :values="currentValues(module.id)"
           :columns="fieldData[module.id]?.columns" :page-url="$api.pages.url(module.id)"
-          :has-error="!!(fieldData[module.id] && fieldData[module.id].error)" :is-full="!canAdd" @toggle="toggle(module)"
+          :has-error="!!(fieldData[module.id] && fieldData[module.id].error)" :can-add="canAdd" :is-full="isFull" @toggle="toggle(module)"
           @toggle-visibility="toggleVisibility(module)" @select="select(module)" @input="onInput(module, $event)"
           @add="addAt(module, $event)" @edit="edit(module)" @remove="remove(module)" @duplicate="duplicate(module)"
           @move="moveModule(module)" @change-type="changeType(module)" @change-slug="changeSlug(module)"
@@ -23,10 +23,10 @@
     <k-empty v-if="isLoading" class="k-modules-empty" icon="loader">
       {{ $t("loading") }}
     </k-empty>
-    <k-empty v-else class="k-modules-empty" icon="box" @click="add()">
+    <k-empty v-else class="k-modules-empty" icon="box" v-on="canAdd ? { click: () => add() } : {}">
       {{ empty }}
     </k-empty>
-    <footer v-if="!isLoading && modules.length && canAdd && !isLocked" class="k-modules-footer">
+    <footer v-if="!isLoading && modules.length && canAdd" class="k-modules-footer">
       <k-button icon="add" size="xs" variant="filled" :title="$t('add')" @click="add()" />
     </footer>
   </k-field>
@@ -155,7 +155,10 @@ export default {
       return "kirby-modules:" + this.parent + ":" + this.name;
     },
     canAdd() {
-      return !this.max || this.modules.length < this.max;
+      return !this.isFull && !this.isLocked && this.$panel.permissions.pages.create;
+    },
+    isFull() {
+      return Boolean(this.max) && this.modules.length >= this.max;
     },
     fieldUrl() {
       return this.endpoints.field;
@@ -214,7 +217,7 @@ export default {
               },
             },
           }),
-          disabled: !this.modules.length,
+          disabled: !this.modules.length || this.modules.some((module) => !module.permissions.delete),
         },
       ];
     },
@@ -511,7 +514,7 @@ export default {
     },
 
     async add(position = -1) {
-      if (!this.canAdd || this.isLocked) return;
+      if (!this.canAdd) return;
       const known = new Set(this.modules.map((m) => m.id));
       await this.openModuleDialog(this.fieldUrl + "/create", ({ id }) => {
         this.pendingInsert = { id, position, focusInput: true };
@@ -649,11 +652,12 @@ export default {
     },
 
     onMove(event) {
-      return event.from === event.to || event.toData.accepts(event.draggedData.module.template);
+      const { module } = event.draggedData;
+      return event.from === event.to || (module.permissions.move && event.toData.accepts(module.template));
     },
 
     accepts(template) {
-      return this.templates.includes(template) && this.canAdd;
+      return this.templates.includes(template) && !this.isFull;
     },
 
     onDragStart() {

@@ -65,6 +65,7 @@ export default {
     values: Object,
     pageUrl: String,
     hasError: Boolean,
+    canAdd: Boolean,
     isFull: Boolean,
   },
   emits: [
@@ -146,7 +147,7 @@ export default {
           icon: "add",
           title: this.$t("modules.addBelow"),
           click: () => this.$emit("add", 1),
-          disabled: this.isFull,
+          disabled: !this.canAdd,
         },
         {
           icon: "trash",
@@ -223,13 +224,13 @@ export default {
               icon: "add-module-above",
               label: this.$t("modules.addAbove"),
               click: () => this.$emit("add", 0),
-              disabled: this.isFull,
+              disabled: !this.canAdd,
             },
             {
               icon: "add-module-below",
               label: this.$t("modules.addBelow"),
               click: () => this.$emit("add", 1),
-              disabled: this.isFull,
+              disabled: !this.canAdd,
             },
             "-",
             {
