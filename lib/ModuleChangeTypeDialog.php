@@ -62,6 +62,8 @@ class ModuleChangeTypeDialog extends ModuleDialog
 
   public function submit(): array
   {
+    ModuleSectionRoutes::ensureModuleAndHostUnlocked($this->module);
+
     $target = $this->validateTarget(
       (string) kirby()->request()->body()->get('template')
     );
@@ -71,6 +73,7 @@ class ModuleChangeTypeDialog extends ModuleDialog
     } else {
       // Missing-blueprint fallback: the changeTemplate guard would reject the
       // change because $this->module->blueprints() is empty. Rename files directly.
+      $this->module->guards()->ensureAvailable('update');
       kirby()->impersonate('kirby', fn() => self::renameTemplateFiles(
         $this->module->root(),
         $this->module->intendedTemplate()->name(),

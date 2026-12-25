@@ -6,6 +6,7 @@ use Kirby\Api\Api;
 use Kirby\Blueprint\Blueprint;
 use Kirby\Cms\ModelWithContent;
 use Kirby\Cms\Page;
+use Kirby\Cms\Pages;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Form\Field\DisplayField;
 use Kirby\Form\Fields;
@@ -77,7 +78,7 @@ class ModulesField extends DisplayField
         'pattern' => 'deleteAll',
         'method'  => 'POST',
         'action'  => function () use ($field): array {
-          ModuleSectionRoutes::deleteAll($field->container());
+          ModuleSectionRoutes::deleteAll($field);
           return ['status' => 'ok'];
         },
       ],
@@ -174,6 +175,14 @@ class ModulesField extends DisplayField
   public function container(): Page|null
   {
     return $this->model()->find($this->name());
+  }
+
+  /**
+   * The modules that the current user may see
+   */
+  public function children(): Pages
+  {
+    return $this->container()?->children()->filter('isListable', true) ?? new Pages([]);
   }
 
   public function createContainer(): Page
@@ -289,7 +298,7 @@ class ModulesField extends DisplayField
    */
   public function modules(): array
   {
-    return $this->container()?->children()->values(ModuleSectionItem::for(...)) ?? [];
+    return $this->children()->values(ModuleSectionItem::for(...));
   }
 
   /**

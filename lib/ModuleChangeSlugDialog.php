@@ -30,6 +30,8 @@ class ModuleChangeSlugDialog extends ModuleDialog
 
   public function submit(): array
   {
+    ModuleSectionRoutes::ensureModuleAndHostUnlocked($this->module);
+
     try {
       $this->module->changeSlug(kirby()->request()->body()->get('slug'));
     } catch (DuplicateException $e) {

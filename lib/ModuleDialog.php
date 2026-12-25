@@ -19,7 +19,7 @@ abstract class ModuleDialog extends DialogController
     parent::__construct();
 
     $module = kirby()->page(str_replace('+', '/', $id));
-    if (!$module || !$module->isModule()) {
+    if (!$module?->isAccessible() || !$module->isModule()) {
       throw new NotFoundException('Module not found');
     }
     $this->module = $module;

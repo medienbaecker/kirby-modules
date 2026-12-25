@@ -19,7 +19,7 @@ class ModuleSectionRoutes
   public static function resolveModule(string $childId): Page
   {
     $child = kirby()->page(str_replace('+', '/', $childId));
-    if (!$child) {
+    if (!$child?->isAccessible()) {
       throw new NotFoundException('Module not found');
     }
     return $child;
@@ -194,12 +194,18 @@ class ModuleSectionRoutes
     if (!$container) return;
     HostLock::ensureUnlocked($container->parentModel());
 
-    kirby()->impersonate('kirby', function () use ($ids, $container) {
-      $num = 1;
-      foreach ($ids as $id) {
-        $page = kirby()->page($id);
-        if (!$page || !$page->parent()?->is($container)) continue;
-        $page->changeStatus('listed', $num++);
+    // Modules missing from the given order keep their place: the current
+    // user might not see them.
+    $current = $container->children()->keys();
+    $sorted  = array_values(array_intersect($ids, $current));
+    $order   = array_replace($current, array_combine(
+      array_keys(array_intersect($current, $sorted)),
+      $sorted
+    ));
+
+    kirby()->impersonate('kirby', function () use ($order) {
+      foreach ($order as $index => $id) {
+        kirby()->page($id)->changeStatus('listed', $index + 1);
       }
     });
   }
@@ -291,16 +297,16 @@ class ModuleSectionRoutes
     return $moved;
   }
 
-  public static function deleteAll(?Page $container): void
+  public static function deleteAll(ModulesField $field): void
   {
-    if (!$container) return;
-
     // Snapshot ids so the delete loop doesn't iterate over a children
     // collection that the deletes themselves mutate.
-    $ids = $container->children()->keys();
+    $ids = $field->children()->keys();
     foreach ($ids as $id) {
       $child = kirby()->page($id);
-      if ($child) self::ensureModuleAndHostUnlocked($child);
+      if (!$child) continue;
+      self::ensureModuleAndHostUnlocked($child);
+      $child->guards()->ensureExecutable('delete', true);
     }
     foreach ($ids as $id) {
       $child = kirby()->page($id);
