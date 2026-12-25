@@ -496,6 +496,11 @@ export default {
           };
           module.moduleName = entry.moduleName;
         }
+        const isOutdated = modules.some(({ id, hasPendingChanges }) => {
+          const { values, original } = this.fieldData[id];
+          return !hasPendingChanges && !this.changes[id] && values && JSON.stringify(values) !== original;
+        });
+        if (isOutdated) this._onRefresh();
       } catch (e) {
         this.handleError(e);
         for (const module of modules) {
