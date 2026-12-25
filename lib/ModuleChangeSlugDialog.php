@@ -33,10 +33,10 @@ class ModuleChangeSlugDialog extends ModuleDialog
     ModuleSectionRoutes::ensureModuleAndHostUnlocked($this->module);
 
     try {
-      $this->module->changeSlug(kirby()->request()->body()->get('slug'));
+      $module = $this->module->changeSlug(kirby()->request()->body()->get('slug'));
     } catch (DuplicateException $e) {
       throw new DuplicateException(tt('modules.changeAnchor.duplicate', ['anchor' => $e->getData()['slug']]));
     }
-    return ['event' => ['page.changeSlug', 'model.update']];
+    return ['event' => ['page.changeSlug', 'model.update'], 'id' => $module->id()];
   }
 }

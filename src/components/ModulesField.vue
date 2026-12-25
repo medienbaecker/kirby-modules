@@ -15,7 +15,7 @@
           :columns="fieldData[module.id]?.columns" :page-url="$api.pages.url(module.id)"
           :has-error="!!(fieldData[module.id] && fieldData[module.id].error)" :is-full="!canAdd" @toggle="toggle(module)"
           @toggle-visibility="toggleVisibility(module)" @select="select(module)" @input="onInput(module, $event)"
-          @add="addAt(module, $event)" @remove="remove(module)" @duplicate="duplicate(module)"
+          @add="addAt(module, $event)" @edit="edit(module)" @remove="remove(module)" @duplicate="duplicate(module)"
           @move="moveModule(module)" @change-type="changeType(module)" @change-slug="changeSlug(module)"
           @sort="sortModule(module, $event)" />
       </k-draggable>
@@ -73,8 +73,14 @@ function wrapContentRequest(panel) {
     }
     for (const field of fields) field.flushChanges();
     const saved = method === "publish" ? Promise.all(moduleRequests) : Promise.allSettled(moduleRequests);
-    const request = saved
+    const request = Promise.all([saved, Promise.allSettled(pageRequests)])
       .then(() => original(method, clean, env))
+      .then((response) => {
+        if (method === "publish") {
+          for (const field of fields) field.updateOriginals();
+        }
+        return response;
+      })
       .finally(() => pageRequests.delete(request));
     pageRequests.add(request);
     pageRequestsStarted++;
@@ -202,7 +208,7 @@ export default {
             props: { text: this.$t("modules.deleteAll.confirm") },
             on: {
               submit: async () => {
-                await this.$api.post(this.fieldUrl + "/deleteAll");
+                await this.queuePageRequest(() => this.$api.post(this.fieldUrl + "/deleteAll"));
                 this.$panel.dialog.close();
                 this.fetch();
               },
@@ -228,10 +234,14 @@ export default {
       this.changes = {};
       this.drafts = {};
       this._merged = {};
+      this._failedSaves = {};
       this._onReload();
     },
-    "$panel.view.timestamp"() {
+    // Saving the page only refreshes the props, without a new timestamp
+    "$panel.view.props"() {
       this.syncDirtyState();
+    },
+    "$panel.view.timestamp"() {
       this._onReload();
     },
   },
@@ -239,6 +249,7 @@ export default {
     wrapContentRequest(this.$panel);
     fields.add(this);
     this._merged = {};
+    this._failedSaves = {};
 
     this.fetch();
 
@@ -304,6 +315,7 @@ export default {
   },
   mounted() {
     document.addEventListener("mousedown", this.onClickOutside);
+    document.addEventListener("focusin", this.onClickOutside, true);
   },
   unmounted() {
     this.saveMerged();
@@ -320,6 +332,7 @@ export default {
     this.$events.off("content.discard", this._onDiscard);
     this.$events.off("modules.dirty", this._onDescendantDirty);
     document.removeEventListener("mousedown", this.onClickOutside);
+    document.removeEventListener("focusin", this.onClickOutside, true);
   },
 
   methods: {
@@ -341,8 +354,6 @@ export default {
           if (prev && prev !== module.template) {
             delete this.fieldData[module.id];
             delete this.changes[module.id];
-            module.hasPendingChanges = false;
-            this.$api.post(this.$api.pages.url(module.id, "changes/discard"), {}, { silent: true }).catch(() => { });
           }
         }
 
@@ -380,7 +391,7 @@ export default {
 
     reconcileState() {
       const currentIds = new Set(this.modules.map((m) => m.id));
-      const trackingMaps = [this.changes, this.fieldData, this.expanded, this.loadingModules, this._merged];
+      const trackingMaps = [this.changes, this.fieldData, this.expanded, this.loadingModules, this._merged, this._failedSaves];
 
       for (const map of trackingMaps) {
         for (const id of Object.keys(map)) {
@@ -501,9 +512,16 @@ export default {
 
     async add(position = -1) {
       if (!this.canAdd || this.isLocked) return;
-      this.pendingInsert = { known: new Set(this.modules.map((m) => m.id)), position, focusInput: true };
-      await this.$dialog(this.fieldUrl + "/create");
-      if (!this.$panel.dialog.isOpen) this.fetch();
+      const known = new Set(this.modules.map((m) => m.id));
+      await this.openModuleDialog(this.fieldUrl + "/create", ({ id }) => {
+        this.pendingInsert = { id, position, focusInput: true };
+      });
+      // A type without anything to ask for is created without a dialog
+      if (!this.$panel.dialog.isOpen) {
+        this.pendingInsert = { known, position, focusInput: true };
+        await this.fetch();
+        this.pendingInsert = null;
+      }
     },
     addAt(module, offset) {
       const index = this.modules.findIndex((m) => m.id === module.id);
@@ -511,30 +529,44 @@ export default {
     },
     async duplicate(module) {
       try {
-        // Flush any pending client-side edits so they land in the server's
-        // _changes/ before the duplicate endpoint copies that directory.
-        // Without this, a fast "type then duplicate" produces an empty copy.
-        const pending = this.drafts[module.id] ?? this.changes[module.id];
-        const original = this.fieldData[module.id]?.original;
-        if (pending && JSON.stringify(pending) !== original) {
-          const saved = this.queueChanges(module.id, pending);
-          this.flushChanges();
-          await saved;
-        }
-        const { id } = await this.$api.post(
-          this.fieldUrl + "/duplicate/" + this.$api.pages.id(module.id),
+        const { id } = await this.queuePageRequest(() =>
+          this.$api.post(this.fieldUrl + "/duplicate/" + this.$api.pages.id(module.id)),
         );
-        this.pendingInsert = { id, focusInput: false };
+        this.pendingInsert = { id };
         this.fetch();
       } catch (e) {
         this.handleError(e);
+        await this.fetch();
       }
     },
-    openDialogAndRefetch(path) {
-      this.$dialog(path, {
+    async settleSaves() {
+      for (const field of fields) {
+        field.saveMerged(undefined, Object.keys(field._failedSaves));
+        field.flushChanges();
+      }
+      await Promise.allSettled([...moduleRequests, ...pageRequests]);
+    },
+    // These requests rename or rewrite module folders: running saves finish
+    // first, and later saves and list refreshes wait for them.
+    queuePageRequest(send) {
+      const request = this.settleSaves()
+        .then(send)
+        .finally(() => pageRequests.delete(request));
+      pageRequests.add(request);
+      pageRequestsStarted++;
+      return request;
+    },
+    async edit(module) {
+      await this.settleSaves();
+      this.$go(module.link);
+    },
+    async openModuleDialog(path, onSuccess) {
+      await this.settleSaves();
+      await this.$dialog(path, {
         on: {
           success: async (response) => {
             this.$panel.dialog.close();
+            onSuccess?.(response);
             await this.fetch();
             await this.$nextTick();
             for (const event of [].concat(response.event ?? [])) {
@@ -545,7 +577,9 @@ export default {
       });
     },
     changeType(module) {
-      this.openDialogAndRefetch("modules/change-type/" + this.$api.pages.id(module.id));
+      this.openModuleDialog("modules/change-type/" + this.$api.pages.id(module.id), () => {
+        this.pendingInsert = { id: module.id };
+      });
     },
     moveModule(module) {
       this.$dialog("modules/move/" + this.$api.pages.id(module.id), {
@@ -576,7 +610,7 @@ export default {
     },
     async moveInto(module, api, field) {
       try {
-        await this.$api.post(api + "/fields/" + field + "/move", { id: module.id, ids: [] });
+        await this.queuePageRequest(() => this.$api.post(api + "/fields/" + field + "/move", { id: module.id, ids: [] }));
         this.$panel.dialog.close(true);
         this.$events.emit("modules.moved");
       } catch (e) {
@@ -585,7 +619,13 @@ export default {
     },
 
     changeSlug(module) {
-      this.openDialogAndRefetch("modules/change-slug/" + this.$api.pages.id(module.id));
+      this.openModuleDialog("modules/change-slug/" + this.$api.pages.id(module.id), ({ id }) => {
+        const expanded = this.expanded[module.id];
+        delete this.expanded[module.id];
+        this.expanded[id] = expanded;
+        this.saveCollapsedState();
+        this.pendingInsert = { id };
+      });
     },
 
     async sortModule(module, direction) {
@@ -628,7 +668,7 @@ export default {
     async onDrop(module) {
       const ids = this.modules.map((m) => m.id);
       try {
-        await this.$api.post(this.fieldUrl + "/move", { id: module.id, ids });
+        await this.queuePageRequest(() => this.$api.post(this.fieldUrl + "/move", { id: module.id, ids }));
         this.$events.emit("page.sort");
       } catch (e) {
         this.handleError(e);
@@ -639,7 +679,7 @@ export default {
     async onSort() {
       const ids = this.modules.map((m) => m.id);
       try {
-        await this.$api.post(this.fieldUrl + "/sort", { ids });
+        await this.queuePageRequest(() => this.$api.post(this.fieldUrl + "/sort", { ids }));
         this.$events.emit("page.sort");
       } catch (e) {
         this.handleError(e);
@@ -649,8 +689,8 @@ export default {
 
     async toggleVisibility(module) {
       try {
-        await this.$api.post(
-          this.fieldUrl + "/toggle-visibility/" + this.$api.pages.id(module.id),
+        await this.queuePageRequest(() =>
+          this.$api.post(this.fieldUrl + "/toggle-visibility/" + this.$api.pages.id(module.id)),
         );
         this.$events.emit("model.update");
         this.$nextTick(() => {
@@ -659,11 +699,12 @@ export default {
         });
       } catch (e) {
         this.handleError(e);
+        await this.fetch();
       }
     },
 
     remove(module) {
-      this.openDialogAndRefetch(this.$api.pages.url(module.id, "delete"));
+      this.openModuleDialog(this.$api.pages.url(module.id, "delete"));
     },
 
     queueChanges(moduleId, values, action = () => "save", language = this.$panel.language.code) {
@@ -708,6 +749,7 @@ export default {
     async onInput(module, values, remote = false) {
       if (!remote) this.$events.emit("modules.input", { ...this.eventPayload(module), values });
       delete this._merged[module.id];
+      delete this._failedSaves[module.id];
 
       const data = this.fieldData[module.id];
       const isOriginal = (v) => JSON.stringify(v) === data.original;
@@ -734,16 +776,20 @@ export default {
         // 423 leaves the parent dirty with nothing the user can publish.
         const latest = this._merged[module.id] ?? saved;
         if (isOriginal(latest)) {
+          data.values = latest;
           delete this.changes[module.id];
         } else {
           this.changes[module.id] = latest;
         }
+        this.serverPendingIds = this.serverPendingIds.filter((id) => id !== module.id);
       } catch (e) {
         if (this._draftSeq[key] !== seq) return;
         settle();
+        if (e?.response?.status === 404) await Promise.all([...fields].map((field) => field.fetch()));
         const exists = this.modules.some((m) => m.id === module.id);
         if (exists && this.$panel.language.code === language && !e?.details?.isLocked) {
           this.mergeValues(module, values);
+          this._failedSaves[module.id] = true;
         }
         this.handleError(e);
         return;
@@ -764,11 +810,14 @@ export default {
       this.syncDirtyState();
     },
 
-    saveMerged(language) {
-      for (const [id, values] of Object.entries(this._merged)) {
+    saveMerged(language, ids = Object.keys(this._merged)) {
+      for (const id of ids) {
+        const values = this._merged[id];
         this.queueChanges(id, values, undefined, language)
           .then(() => {
-            if (this._merged[id] === values) delete this._merged[id];
+            if (this._merged[id] !== values) return;
+            delete this._merged[id];
+            delete this._failedSaves[id];
           })
           .catch((e) => this.handleError(e));
       }
@@ -776,24 +825,34 @@ export default {
 
     async settleChanges(action) {
       await Promise.allSettled(moduleRequests);
+      if (action === "discard") this._failedSaves = {};
       const ids = new Set([
         ...Object.keys(this.changes),
         ...this.serverPendingIds,
         ...this.descendantPendingIds,
       ]);
       for (const id of Object.keys(this.changes)) {
+        if (this._failedSaves[id]) continue;
         if (action === "publish") this.markPublished(id);
         else delete this.changes[id];
       }
       this.serverPendingIds = [];
       this.descendantPendingIds = [];
-      this._merged = {};
+      for (const id of Object.keys(this._merged)) {
+        if (!this._failedSaves[id]) delete this._merged[id];
+      }
       this.syncDirtyState();
 
       await this.fetch();
       await this.loadFieldsBatch(
         this.modules.filter((m) => ids.has(m.id) && this.fieldData[m.id]),
       );
+    },
+
+    updateOriginals() {
+      for (const [id, values] of Object.entries(this.changes)) {
+        if (this.fieldData[id]) this.fieldData[id].original = JSON.stringify(values);
+      }
     },
 
     markPublished(moduleId) {
@@ -858,6 +917,7 @@ export default {
       } else if (!dirty && tracked) {
         this.descendantPendingIds = this.descendantPendingIds.filter((id) => id !== owner.id);
         this.syncDirtyState();
+        if (this.serverPendingIds.includes(owner.id)) this.fetch();
       }
     },
 
@@ -905,8 +965,7 @@ export default {
       this.selectedModule = module.id;
     },
     onClickOutside(e) {
-      const clickedModule = e.target.closest(".k-module");
-      if (clickedModule && this.$el.contains(clickedModule)) return;
+      if (e.target.closest(".k-module")?.closest(".k-modules-field") === this.$el) return;
       if (e.target.closest(".k-dialog, .k-drawer")) return;
       this.selectedModule = null;
     },

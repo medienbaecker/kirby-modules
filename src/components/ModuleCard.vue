@@ -28,7 +28,7 @@
           </k-button>
         </div>
         <button ref="visibility" type="button" class="k-module-visibility" :data-hidden="module.hidden"
-          :aria-label="module.hidden ? $t('publish') : $t('modules.unpublish')" :disabled="!permissions.update"
+          :aria-label="$t('modules.visibility') + ': ' + (module.hidden ? $t('modules.hidden') : $t('modules.visible'))" :disabled="!permissions.update"
           @click.stop="$emit('toggle-visibility')">
           <span>{{ module.hidden ? $t('modules.hidden') : $t('modules.visible') }}</span>
           <k-icon :type="module.hidden ? 'hidden' : 'preview'" />
@@ -72,6 +72,7 @@ export default {
     "change-slug",
     "change-type",
     "duplicate",
+    "edit",
     "input",
     "move",
     "remove",
@@ -129,7 +130,7 @@ export default {
         {
           icon: "edit",
           title: this.$t("edit"),
-          click: () => this.$go(this.module.link),
+          click: () => this.$emit("edit"),
         },
         ...(this.module.previewUrl ? [{
           icon: "open",
@@ -167,7 +168,7 @@ export default {
             {
               icon: "edit",
               label: this.$t("edit"),
-              click: () => this.$go(this.module.link),
+              click: () => this.$emit("edit"),
             },
             {
               icon: this.module.hidden ? "preview" : "hidden",
@@ -311,9 +312,13 @@ body:has(.k-module.k-sortable-fallback) * {
   --module-row: var(--drawer-header-height);
   display: grid;
   grid-template-columns:
-    [title] minmax(var(--side-width, 0px), auto) [tabs] minmax(0, 1fr) [visibility] minmax(var(--side-width, 0px), auto);
+    [title] minmax(var(--side-width, 0px), auto) [tabs] minmax(var(--tabs-min, 0px), 1fr) [visibility] minmax(var(--side-width, 0px), auto);
   gap: var(--spacing-2);
   align-items: start;
+
+  &:has(> .k-module-tabs) {
+    --tabs-min: var(--module-row);
+  }
 }
 
 .k-module-title {
@@ -378,6 +383,7 @@ body:has(.k-module.k-sortable-fallback) * {
   margin-inline: calc(var(--spacing-3)* -1);
   font-size: var(--text-font-size);
   line-height: var(--text-line-height);
+  overflow-wrap: anywhere;
 }
 
 .k-module-anchor {
@@ -410,6 +416,7 @@ body:has(.k-module.k-sortable-fallback) * {
 
 .k-module-tabs-size {
   position: absolute;
+  inset-inline-end: 0;
   width: max-content;
   visibility: hidden;
 }
