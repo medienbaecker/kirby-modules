@@ -67,7 +67,7 @@ class ModuleSectionRoutes
       'original' => $latest,
       // `label` can derive from fields; the client refreshes it from here after
       // a save, sparing a full field refetch.
-      'moduleName' => (string) $child->title(),
+      'moduleName' => ModuleSectionItem::label($child),
       // The columns of each tab with the resolved field props for k-model-form
       'columns' => $child->blueprint()->tabs()->toArray(
         fn ($tab) => $tab->columns($fields)

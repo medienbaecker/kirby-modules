@@ -1,12 +1,12 @@
 <template>
   <div class="k-module" :data-module-id="module.id" :data-hidden="module.hidden" :data-selected="selected"
-    :data-disabled="disabled" tabindex="-1" role="group" :aria-label="$t('modules.singular') + ' ' + module.moduleName"
+    :data-disabled="disabled" tabindex="-1" role="group" :aria-label="accessibleName"
     @focusin.stop="$emit('select')">
     <div class="k-module-body" :data-collapsed="!expanded">
       <header class="k-module-header" :style="{ '--side-width': sideWidth + 'px' }">
         <div ref="title" class="k-module-title">
           <button type="button" class="k-module-toggle" :aria-expanded="String(expanded)"
-            :aria-label="$t('modules.singular') + ' ' + module.moduleName" @click="$emit('toggle')">
+            :aria-label="accessibleName" @click="$emit('toggle')">
             <k-icon v-if="loading" type="loader" />
             <span v-else class="k-module-icon">
               <k-icon v-if="module.icon" :type="module.icon" />
@@ -106,6 +106,10 @@ export default {
     this.sideObserver?.disconnect();
   },
   computed: {
+    accessibleName() {
+      const { stripHTML, unescapeHTML } = this.$helper.string;
+      return this.$t("modules.singular") + " " + unescapeHTML(stripHTML(this.module.moduleName));
+    },
     permissions() {
       return this.module.permissions;
     },

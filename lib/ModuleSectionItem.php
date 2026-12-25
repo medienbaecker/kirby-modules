@@ -3,6 +3,7 @@
 namespace Medienbaecker\Modules;
 
 use Kirby\Cms\Page;
+use Kirby\Toolkit\Html;
 use Kirby\Toolkit\I18n;
 
 class ModuleSectionItem
@@ -19,7 +20,7 @@ class ModuleSectionItem
       'template'          => $templateName,
       'hasTemplate'       => $hasTemplate,
       // Card label = the module title (live `label` or type name); else "missing".
-      'moduleName'        => $blueprint ? (string) $child->title() : I18n::translate('modules.missingTemplate'),
+      'moduleName'        => $blueprint ? static::label($child) : I18n::translate('modules.missingTemplate'),
       'icon'              => $blueprint ? $blueprint->icon() : 'alert',
       'hidden'            => $child->isHidden(),
       'hasFields'         => $blueprint && !empty($blueprint->fields()),
@@ -30,6 +31,15 @@ class ModuleSectionItem
       'isLocked'          => $child->lock()?->isLocked() ?? false,
       'previewUrl'        => self::previewUrl($child),
     ];
+  }
+
+  public static function label(Page $child): string
+  {
+    $title = $child->title()->value();
+    $label = $child instanceof ModulePage ? $child->labelHtml() : null;
+
+    // A custom model can change the title
+    return $label !== null && Html::decode($label) === $title ? $label : Html::encode($title);
   }
 
   private static function permissions(Page $child, bool $hasTemplate): array

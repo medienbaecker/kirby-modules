@@ -8,6 +8,7 @@ use Kirby\Cms\Site;
 use Kirby\Content\Field;
 use Kirby\Content\VersionId;
 use Kirby\Http\Uri;
+use Kirby\Toolkit\Html;
 use Kirby\Toolkit\Str;
 use Medienbaecker\Modules\ModuleRegistry;
 use Throwable;
@@ -185,27 +186,34 @@ class ModulePage extends Page
     return ModuleRegistry::hasBlueprint($this->intendedTemplate()->name());
   }
 
-  private bool $resolvingTitle = false;
+  private bool $resolvingLabel = false;
 
   public function title(): Field
   {
+    $label = Html::decode($this->labelHtml());
+
+    return new Field($this, 'title', $label !== '' ? $label : $this->moduleName());
+  }
+
+  public function labelHtml(): ?string
+  {
     // The flag stops a `label` of {{ module.title }} recursing back into title().
-    if ($this->resolvingTitle === false && $this->hasTemplate()) {
+    if ($this->resolvingLabel === false && $this->hasTemplate()) {
       $label = $this->blueprint()->label();
       if (is_string($label)) {
-        $this->resolvingTitle = true;
+        $this->resolvingLabel = true;
         try {
           $resolved = $this->toSafeString($label, ['module' => $this]);
         } finally {
-          $this->resolvingTitle = false;
+          $this->resolvingLabel = false;
         }
         if ($resolved !== '') {
-          return new Field($this, 'title', $resolved);
+          return $resolved;
         }
       }
     }
 
-    return new Field($this, 'title', $this->moduleName());
+    return null;
   }
 
   public function moduleName(): string
