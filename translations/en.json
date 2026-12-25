@@ -1,5 +1,4 @@
 {
-  "plural": "Modules",
   "singular": "Module",
   "empty": "No modules yet",
   "move.notallowed": "This module type is not allowed here",

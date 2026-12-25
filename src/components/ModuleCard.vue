@@ -447,7 +447,6 @@ export default {
 
 .k-module-toolbar {
   --toolbar-size: 30px;
-  display: none;
   position: absolute;
   z-index: 3;
   inset-block-start: 0;
@@ -455,10 +454,6 @@ export default {
   margin-block-start: calc(-1.75rem + 2px);
   box-shadow: var(--shadow-xl);
   border: 1px solid light-dark(var(--color-border), var(--color-gray-900));
-}
-
-.k-module[data-selected="true"]>.k-module-toolbar {
-  display: flex;
 }
 
 .k-module.k-sortable-ghost .k-module-toolbar {

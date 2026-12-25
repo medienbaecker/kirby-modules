@@ -10,7 +10,6 @@ use Kirby\Content\VersionId;
 use Kirby\Http\Uri;
 use Kirby\Toolkit\Html;
 use Kirby\Toolkit\Str;
-use Medienbaecker\Modules\ModuleRegistry;
 use Throwable;
 
 class ModulePage extends Page

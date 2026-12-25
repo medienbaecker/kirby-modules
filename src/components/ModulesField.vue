@@ -766,7 +766,7 @@ export default {
       for (const entry of Object.values(this._queuedChanges ?? {})) entry.flush();
     },
 
-    // Module changes are saved to each module's _changes version immediately,
+    // Module changes are saved to each module's _changes version while typing,
     // then published/discarded when the parent page is saved/discarded.
     async onInput(module, values, remote = false) {
       if (!remote) this.$events.emit("modules.input", { ...this.eventPayload(module), values });
