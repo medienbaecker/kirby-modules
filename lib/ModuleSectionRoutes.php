@@ -7,6 +7,7 @@ use Kirby\Cms\ModelWithContent;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Content\LockedContentException;
+use Kirby\Content\VersionCache;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Exception\NotFoundException;
 use Kirby\Exception\PermissionException;
@@ -84,10 +85,21 @@ class ModuleSectionRoutes
       try {
         $result[$childId] = self::loadFields($container, $childId);
       } catch (\Throwable) {
-        $result[$childId] = ['error' => true];
+        $result[$childId] = self::retryLoadFields($container, $childId);
       }
     }
     return $result;
+  }
+
+  private static function retryLoadFields(?Page $container, string $childId): array
+  {
+    VersionCache::reset();
+
+    try {
+      return self::loadFields($container, $childId);
+    } catch (\Throwable) {
+      return ['error' => true];
+    }
   }
 
   public static function duplicate(?Page $container, string $childId, ?string $slug = null): array
