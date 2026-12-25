@@ -177,6 +177,8 @@ class HostLock
   {
     $language = App::instance()->language()?->code() ?? 'default';
 
+    $model->version('changes')->unlock($language);
+
     $host = $model;
     while ($host instanceof Page && $host = static::hostOf($host)) {
       $host->version('changes')->unlock($language);

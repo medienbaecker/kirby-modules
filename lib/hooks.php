@@ -20,6 +20,8 @@ return [
     [$model, $action] = HostLock::changesRequest($path) ?? [null, null];
     if (!$model || $action === 'unlock') return;
 
+    // Kirby's API only does this after the hook
+    kirby()->setCurrentLanguage(kirby()->request()->header('x-language'));
     kirby()->setCurrentTranslation(kirby()->user()?->language() ?? kirby()->panelLanguage());
 
     try {
@@ -60,8 +62,11 @@ return [
       if ($action === 'discard' && get('cascade') !== false) ModuleChangesCascade::discard($model);
     } finally {
       try {
-        if (($model instanceof Page && $model->isModule()) || ModulesField::names($model) !== []) {
+        $isModule = $model instanceof Page && $model->isModule();
+        if ($isModule || ModulesField::names($model) !== []) {
           HostLock::sync($model);
+          // What is left after publishing or discarding belongs to others
+          if ($action !== 'save' && !$isModule) HostLock::cascadeUnlock($model);
         }
       } catch (Throwable) {
         // The mirror must never break the changes operation itself

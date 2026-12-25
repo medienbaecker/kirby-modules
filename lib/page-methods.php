@@ -2,6 +2,7 @@
 
 use Kirby\Cms\File;
 use Kirby\Cms\Page;
+use Medienbaecker\Modules\ModuleChangesCascade;
 use Medienbaecker\Modules\ModuleRegistry;
 use Medienbaecker\Modules\ModuleSectionRoutes;
 use Medienbaecker\Modules\ModulesField;
@@ -71,18 +72,7 @@ return [
   },
 
   'hasPendingChangesDeep' => function () {
-    if ($this->version('changes')->exists('current')) return true;
-
-    foreach (ModulesField::names($this) as $name) {
-      $container = ModulesField::findContainer($this, $name);
-      if (!$container) continue;
-
-      foreach ($container->children() as $module) {
-        if ($module->hasPendingChangesDeep()) return true;
-      }
-    }
-
-    return false;
+    return ModuleChangesCascade::hasPending($this);
   },
 
   // The hidden page holding a modules field's modules as children.
