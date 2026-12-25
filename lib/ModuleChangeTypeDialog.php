@@ -58,7 +58,7 @@ class ModuleChangeTypeDialog extends ModuleDialog
     );
 
     if (count($this->module->blueprints()) > 0) {
-      $module = $this->module->changeTemplate($target);
+      $this->module->changeTemplate($target);
     } else {
       // Missing-blueprint fallback: the changeTemplate guard would reject the
       // change because $this->module->blueprints() is empty. Rename files directly.
@@ -68,11 +68,7 @@ class ModuleChangeTypeDialog extends ModuleDialog
         $this->module->intendedTemplate()->name(),
         $target
       ));
-      $module = kirby()->page($this->module->id());
-    }
-
-    if ($module) {
-      ModuleSectionRoutes::reconcileVisibility($module);
+      ModuleSectionRoutes::reconcileVisibility($this->module->clone(['template' => $target]));
     }
 
     return ['event' => ['page.changeTemplate', 'model.update']];
