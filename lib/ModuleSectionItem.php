@@ -62,7 +62,7 @@ class ModuleSectionItem
     if ($child->isHidden()) {
       return $child->previewUrl();
     }
-    $host = $child->parent()?->parentModel();
+    $host = $child instanceof ModulePage ? $child->hostPage() : $child->parent()?->parentModel();
     return $host ? $host->url() . '#' . $child->slug() : null;
   }
 }

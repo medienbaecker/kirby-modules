@@ -107,7 +107,7 @@ class ModulePage extends Page
       $query['_version'] = 'changes';
     }
 
-    return (new Uri($this->page()->url(), [
+    return (new Uri($this->hostPage()->url(), [
       'query'    => $query,
       'fragment' => $this->slug(),
     ]))->toString();
@@ -118,7 +118,7 @@ class ModulePage extends Page
     $contentType = 'html',
     VersionId|string|null $versionId = null
   ): never {
-    $parentUrl = $this->page()->url();
+    $parentUrl = $this->hostPage()->url();
     $query = [];
 
     $hidden = $this->isHidden();
@@ -179,6 +179,12 @@ class ModulePage extends Page
   public function page(): Page|Site
   {
     return $this->parent()->parentModel();
+  }
+
+  public function hostPage(): Page|Site
+  {
+    $page = $this->page();
+    return $page instanceof self && !$page->isHidden() ? $page->hostPage() : $page;
   }
 
   public function hasTemplate(): bool
