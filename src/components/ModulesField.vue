@@ -341,11 +341,13 @@ export default {
   methods: {
 
     async fetch() {
+      const language = this.$panel.language.code;
       try {
         const previousTemplates = new Map(this.modules.map((m) => [m.id, m.template]));
 
         const started = pageRequestsStarted;
         const response = await this.$api.get(this.fieldUrl);
+        if (this.$panel.language.code !== language) return;
         if (pageRequestsStarted !== started) {
           this._onRefresh();
           return;
@@ -479,10 +481,12 @@ export default {
     },
 
     async loadFieldsChunk(modules) {
+      const language = this.$panel.language.code;
       try {
         const response = await this.$api.post(this.fieldUrl + "/fields", {
           ids: modules.map((m) => m.id),
         });
+        if (this.$panel.language.code !== language) return;
         for (const module of modules) {
           const entry = response[module.id];
           if (!entry || entry.error) {
@@ -502,6 +506,7 @@ export default {
         });
         if (isOutdated) this._onRefresh();
       } catch (e) {
+        if (this.$panel.language.code !== language) return;
         this.handleError(e);
         for (const module of modules) {
           this.fieldData[module.id] = { error: true };
