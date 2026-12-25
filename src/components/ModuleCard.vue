@@ -16,7 +16,7 @@
           <span class="k-module-name" v-html="module.moduleName"></span>
           <button type="button" class="k-module-anchor" :aria-label="$t('modules.changeAnchor') + ': ' + module.slug"
             :disabled="!permissions.changeSlug" @click="$emit('change-slug')">
-            <span class="k-module-anchor-text">
+            <span class="k-module-anchor-text" dir="ltr">
               #{{ module.slug }}
             </span>
           </button>
@@ -108,8 +108,8 @@ export default {
   },
   computed: {
     accessibleName() {
-      const { stripHTML, unescapeHTML } = this.$helper.string;
-      return this.$t("modules.singular") + " " + unescapeHTML(stripHTML(this.module.moduleName));
+      const { body } = new DOMParser().parseFromString(this.module.moduleName, "text/html");
+      return this.$t("modules.singular") + " " + body.textContent;
     },
     permissions() {
       return this.module.permissions;

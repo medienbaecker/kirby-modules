@@ -10,7 +10,7 @@
         <k-navigate class="k-module-types">
           <button v-for="type in group.types" :key="type.name" type="button" class="k-module-type"
             :aria-current="type.name === selected" :aria-label="type.title" :disabled="type.disabled"
-            :data-autofocus="type.name === selected" @click="$emit('select', type.name)">
+            :data-autofocus="type.name === selected || null" @click="$emit('select', type.name)">
             <k-item-image class="k-module-type-image" :image="image(type)" layout="cards" />
             <span class="k-module-type-label">{{ type.title }}</span>
           </button>
@@ -143,13 +143,14 @@ export default {
   overflow: hidden;
   cursor: pointer;
 
+  &[aria-current="true"] {
+    box-shadow: 0 0 0 2px var(--color-focus);
+    outline: 2px solid transparent;
+  }
+
   &:focus-visible {
     outline: var(--outline);
     outline-offset: 2px;
-  }
-
-  &[aria-current="true"] {
-    box-shadow: 0 0 0 2px var(--color-focus);
   }
 
   &:disabled {

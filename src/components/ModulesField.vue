@@ -446,7 +446,7 @@ export default {
     focusFirstInput(el) {
       const selectors = [
         ".k-module-content :where([autofocus], [data-autofocus])",
-        ".k-module-content :where(input:not([type=hidden]), textarea, select, [contenteditable=true], .input-focus)",
+        ".k-module-content :where(input:not([type=hidden]), textarea, select, [contenteditable=true], .input-focus):not([tabindex='-1'])",
       ];
       const deadline = Date.now() + 1000;
       const tryFocus = () => {
@@ -648,7 +648,9 @@ export default {
 
       await this.$nextTick();
       const el = this.$el.querySelector(`[data-module-id="${module.id}"] .k-sort-handle`);
-      if (el) el.focus();
+      if (!el) return;
+      el.focus();
+      el.closest(".k-module").scrollIntoView({ block: "nearest" });
     },
 
     onMove(event) {
