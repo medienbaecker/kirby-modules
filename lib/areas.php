@@ -10,12 +10,16 @@ use Medienbaecker\Modules\ModuleVisibilityButton;
 use Medienbaecker\Modules\ModuleMoveDialog;
 use Medienbaecker\Modules\ModuleVisibilityDialog;
 use Medienbaecker\Modules\PageDeleteDialog;
+use Medienbaecker\Modules\PageDuplicateDialog;
 
 return [
   'site' => fn () => [
     'dialogs' => [
       'page.delete' => [
         'action' => PageDeleteDialog::class,
+      ],
+      'page.duplicate' => [
+        'action' => PageDuplicateDialog::class,
       ],
     ],
   ],

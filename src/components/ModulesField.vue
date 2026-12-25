@@ -529,6 +529,10 @@ export default {
     },
     async duplicate(module) {
       try {
+        for (const field of fields) {
+          const ids = Object.keys(field._merged).filter((id) => (id + "/").startsWith(module.id + "/"));
+          field.saveMerged(undefined, ids);
+        }
         const { id } = await this.queuePageRequest(() =>
           this.$api.post(this.fieldUrl + "/duplicate/" + this.$api.pages.id(module.id)),
         );

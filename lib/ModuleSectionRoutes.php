@@ -90,7 +90,7 @@ class ModuleSectionRoutes
     return $result;
   }
 
-  public static function duplicate(?Page $container, string $childId): array
+  public static function duplicate(?Page $container, string $childId, ?string $slug = null): array
   {
     $child = self::resolveModule($childId);
     self::assertChildOf($child, $container);
@@ -98,7 +98,7 @@ class ModuleSectionRoutes
 
     // Kirby's default slug appends a locale suffix (-copy / -kopie / …) and
     // collides on the second duplicate.
-    $slug = ModuleRegistry::duplicateSlug(
+    $slug ??= ModuleRegistry::duplicateSlug(
       $child->parent()->id(),
       $child->slug()
     );
@@ -115,21 +115,29 @@ class ModuleSectionRoutes
       'kirby',
       fn() => self::writeHidden($duplicate, $hidden ? 'true' : null, $language)
     );
-    $duplicate = self::promote($duplicate, $child->num() + 1);
 
     // Carry pending changes via the Version API, not a raw directory copy:
     // raw files carry the source's `Uuid:` and `Lock:`. Skipped when another
     // user holds the lock.
-    self::carryChanges($child, $duplicate, $hidden, $language);
     $copies = [];
-    foreach ($duplicate->index(true) as $copy) {
+    foreach ([$duplicate, ...$duplicate->index(true)] as $copy) {
       $copies[substr($copy->id(), strlen($duplicate->id()))] = $copy;
     }
-    foreach ($child->index(true) as $source) {
-      if ($copy = $copies[substr($source->id(), strlen($child->id()))] ?? null) {
-        self::carryChanges($source, $copy, null, $language);
+    $pairs = [];
+    $uuids = [];
+    foreach ([$child, ...$child->index(true)] as $source) {
+      if (!$copy = $copies[substr($source->id(), strlen($child->id()))] ?? null) continue;
+      $pairs[] = [$source, $copy];
+      $uuids[(string) $source->uuid()] = (string) $copy->uuid();
+      foreach ($source->files() as $file) {
+        $uuids[(string) $file->uuid()] = (string) $copy->file($file->filename())?->uuid();
       }
     }
+    foreach ($pairs as [$source, $copy]) {
+      self::carryChanges($source, $copy, $source === $child ? $hidden : null, $language, $uuids);
+    }
+
+    $duplicate = self::promote($duplicate, $child->num() + 1);
 
     // The copied changes version may add pending changes to the host.
     HostLock::sync($container->parentModel());
@@ -138,7 +146,7 @@ class ModuleSectionRoutes
   }
 
   // `$hidden` null leaves the hidden flag of the changes as it is
-  private static function carryChanges(Page $source, Page $copy, ?bool $hidden, ?string $language): void
+  private static function carryChanges(Page $source, Page $copy, ?bool $hidden, ?string $language, array $uuids): void
   {
     if ($source->lock()?->isLocked()) {
       return;
@@ -151,7 +159,10 @@ class ModuleSectionRoutes
 
     foreach ($codes as $code) {
       if (!$sourceChanges->exists($code)) continue;
-      $fields = $sourceChanges->read($code) ?? [];
+      $fields = array_map(
+        fn($value) => is_string($value) ? strtr($value, $uuids) : $value,
+        $sourceChanges->read($code) ?? []
+      );
       // Pin the copy's fresh uuid: publishing replaces latest wholesale.
       if ($uuid = $copy->content($code)->get('uuid')->value()) {
         $fields['uuid'] = $uuid;

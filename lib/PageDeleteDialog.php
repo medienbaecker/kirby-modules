@@ -2,6 +2,7 @@
 
 namespace Medienbaecker\Modules;
 
+use Kirby\Cms\Page;
 use Kirby\Http\Request;
 use Kirby\Panel\Controller\Dialog\PageDeleteDialogController;
 use Kirby\Panel\Ui\Dialog;
@@ -13,7 +14,7 @@ class PageDeleteDialog extends PageDeleteDialogController
 {
   public function load(): Dialog
   {
-    if ($this->hasOtherSubpages()) {
+    if (static::hasOtherSubpages($this->page)) {
       return parent::load();
     }
 
@@ -26,7 +27,7 @@ class PageDeleteDialog extends PageDeleteDialogController
 
   public function submit(): array
   {
-    if (!$this->hasOtherSubpages()) {
+    if (!static::hasOtherSubpages($this->page)) {
       $this->request = new Request([
         'body' => ['check' => $this->page->title()->value()]
       ]);
@@ -41,9 +42,9 @@ class PageDeleteDialog extends PageDeleteDialogController
     return $response;
   }
 
-  protected function hasOtherSubpages(): bool
+  public static function hasOtherSubpages(Page $page): bool
   {
-    return $this->page->childrenAndDrafts()
+    return $page->childrenAndDrafts()
       ->filter(fn ($child) => !$child->isModuleContainer())
       ->count() > 0;
   }
