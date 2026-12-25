@@ -429,6 +429,8 @@ export default {
 
       // Don't adopt another user's changes while they hold the page lock
       if (this.isHostLocked) {
+        this._merged = {};
+        this._failedSaves = {};
         this.serverPendingIds = [];
         this.descendantPendingIds = [];
         this.undirtyParent();
@@ -491,7 +493,7 @@ export default {
       for (let i = 0; i < modules.length; i += CHUNK) {
         const chunk = modules.slice(i, i + CHUNK);
         tasks.push(
-          this.loadFieldsChunk(chunk).then(() => {
+          this.loadFieldsChunk(chunk, reveal).then(() => {
             const collapsed = this.loadCollapsedState();
             for (const m of chunk) {
               delete this.loadingModules[m.id];
@@ -503,13 +505,17 @@ export default {
       await Promise.all(tasks);
     },
 
-    async loadFieldsChunk(modules) {
+    // After a language switch, the list loads the cards it reveals again.
+    async loadFieldsChunk(modules, reveal) {
       const language = this.$panel.language.code;
       try {
         const response = await this.$api.post(this.fieldUrl + "/fields", {
           ids: modules.map((m) => m.id),
         });
-        if (this.$panel.language.code !== language) return this.loadFieldsChunk(modules);
+        if (this.$panel.language.code !== language) {
+          if (!reveal) await this.loadFieldsChunk(modules);
+          return;
+        }
         for (const module of modules) {
           const entry = response[module.id];
           if (!entry || entry.error) {
@@ -529,7 +535,7 @@ export default {
         });
         if (isOutdated) this._onRefresh();
       } catch (e) {
-        if (this.$panel.language.code !== language) return this.loadFieldsChunk(modules);
+        if (this.$panel.language.code !== language) return;
         this.handleError(e);
         for (const module of modules) {
           this.fieldData[module.id] = { error: true };
