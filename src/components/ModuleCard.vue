@@ -253,8 +253,8 @@ export default {
 </script>
 
 <style>
-body:has(.k-module.k-sortable-fallback),
-body:has(.k-module.k-sortable-fallback) * {
+.k-modules-dragging,
+.k-modules-dragging * {
   cursor: grabbing;
 }
 

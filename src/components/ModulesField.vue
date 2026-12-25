@@ -654,10 +654,12 @@ export default {
 
     onDragStart() {
       this.dragScrollShift = window.scrollY - this._scrollAtGrab;
+      document.body.classList.add("k-modules-dragging");
     },
 
     onDragEnd() {
       this.dragScrollShift = 0;
+      document.body.classList.remove("k-modules-dragging");
     },
 
     onDragChange(event) {
