@@ -299,6 +299,11 @@ export default {
   pointer-events: none;
 }
 
+/* Already dimmed with the locked page or the outer module */
+:is([data-locked="true"], .k-module[data-disabled="true"] .k-model-form) .k-module .k-model-form {
+  opacity: 1;
+}
+
 .k-module:is(.k-sortable-ghost, .k-sortable-fallback) .k-module-body {
   max-height: var(--drawer-header-height);
   overflow: clip;
