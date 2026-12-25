@@ -277,7 +277,7 @@ class ModuleSectionRoutes
     $moved = kirby()->impersonate('kirby', function () use ($child, $container) {
       $slug = ModuleRegistry::moveSlug($child, $container);
 
-      if ($slug !== $child->slug()) {
+      if ($slug !== $child->uid()) {
         // Without the default language this only sets a URL key, not the folder name.
         $child = $child->changeSlug($slug, kirby()->defaultLanguage()?->code());
       }

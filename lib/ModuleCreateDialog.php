@@ -142,7 +142,7 @@ class ModuleCreateDialog extends PageCreateDialogController
       $anchor = $create['anchor'];
       if (is_string($anchor)) {
         $page = $this->model()->clone(['content' => $input]);
-        $input['slug'] = $page->toSafeString($anchor, ['module' => $page]);
+        $input['slug'] = $page->toString($anchor, ['module' => $page]);
       } else {
         $input['slug'] = '';
       }
