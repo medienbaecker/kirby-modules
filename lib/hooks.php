@@ -25,7 +25,7 @@ return [
     if ($method !== 'POST') return;
 
     [$model, $action] = HostLock::changesRequest($path) ?? [null, null];
-    if (!$model || $action === 'unlock') return;
+    if (!$model || $action === 'unlock' || !kirby()->user()) return;
 
     // Kirby's API only does this after the hook
     kirby()->setCurrentLanguage(kirby()->request()->header('x-language'));
