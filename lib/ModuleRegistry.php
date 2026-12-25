@@ -2,8 +2,10 @@
 
 namespace Medienbaecker\Modules;
 
+use Kirby\Blueprint\Blueprint;
 use Kirby\Cms\Page;
 use Kirby\Data\Data;
+use Kirby\Exception\Exception;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Filesystem\Dir;
 use Kirby\Filesystem\F;
@@ -40,19 +42,10 @@ class ModuleRegistry
       $registry = static::add($registry, $filename, $blueprintPath, $templatePath);
     }
 
-    // Default changeTemplate to all module blueprints unless one is declared.
     $blueprintNames = array_map(
       fn($name) => str_replace('pages/', '', $name),
       array_keys($registry['blueprints'])
     );
-
-    foreach ($registry['blueprints'] as &$blueprint) {
-      $options = $blueprint['options'] ?? [];
-      if (is_array($options) && !isset($options['changeTemplate'])) {
-        $blueprint['options']['changeTemplate'] = $blueprintNames;
-      }
-    }
-    unset($blueprint);
 
     $registry['blueprints']['pages/modules'] = [
       'title' => 'Modules',
@@ -123,7 +116,7 @@ class ModuleRegistry
   public static function typeVisuals(string $template): array
   {
     $shortName = str_replace('module.', '', $template);
-    $blueprint = self::load()['blueprints']['pages/' . $template] ?? [];
+    $blueprint = Blueprint::extend('pages/' . $template);
     return [
       'preview' => self::previewImages()[$shortName] ?? null,
       'icon'    => $blueprint['icon'] ?? 'box',
@@ -215,12 +208,38 @@ class ModuleRegistry
       return $registry;
     }
 
+    $shortName = str_replace('module.', '', $name);
+
+    $registry['blueprints']['pages/' . $name] = fn() => static::readBlueprint($blueprintPath);
+    $registry['templates'][$name] = $snippetPath;
+    $registry['snippets']['modules/' . $shortName] = $snippetPath;
+    $model = option('medienbaecker.modules.model', ModulePage::class);
+    if ($model === 'ModulePage') $model = ModulePage::class;
+    $registry['pageModels'][$name] = $model;
+
+    return $registry;
+  }
+
+  private static function readBlueprint(string $path): array
+  {
     $defaults = [
       'options' => ['changeStatus' => false, 'changeTitle' => false],
       'navigation' => ['status' => 'all', 'template' => 'all'],
       'buttons' => ['open', 'preview', '-', 'settings', 'languages', 'modules.visibility'],
     ];
-    $blueprintArray = array_merge($defaults, Data::read($blueprintPath));
+
+    try {
+      $blueprintArray = array_merge($defaults, Data::read($path));
+    } catch (\Exception $e) {
+      throw new Exception(
+        message: 'The blueprint "' . $path . '" could not be loaded: ' . $e->getMessage(),
+        previous: $e
+      );
+    }
+
+    if (is_array($blueprintArray['options'])) {
+      $blueprintArray['options'] += $defaults['options'];
+    }
 
     // draft, not listed: listing validates the full form and blocks types
     // whose validators the dialog can't satisfy (e.g. min on a structure)
@@ -231,23 +250,14 @@ class ModuleRegistry
       'redirect' => false,
     ]);
 
-    $shortName = str_replace('module.', '', $name);
-
-    $registry['blueprints']['pages/' . $name] = $blueprintArray;
-    $registry['templates'][$name] = $snippetPath;
-    $registry['snippets']['modules/' . $shortName] = $snippetPath;
-    $model = option('medienbaecker.modules.model', ModulePage::class);
-    if ($model === 'ModulePage') $model = ModulePage::class;
-    $registry['pageModels'][$name] = $model;
-
-    return $registry;
+    return $blueprintArray;
   }
 
   // e.g. 'zitat', 'zitat-2', 'zitat-3'
   public static function generateSlug(string $parentId, string $template): ?string
   {
     $shortName = str_replace('module.', '', $template);
-    $title = self::load()['blueprints']['pages/' . $template]['title'] ?? $shortName;
+    $title = Blueprint::extend('pages/' . $template)['title'] ?? $shortName;
     return self::uniqueSlug($parentId, Str::slug(I18n::translate($title, $title, kirby()->defaultLanguage()?->code())));
   }
 

@@ -2,7 +2,6 @@
 
 namespace Medienbaecker\Modules;
 
-use Kirby\Cms\Page;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Exception\NotFoundException;
 use Kirby\Form\Form;
@@ -10,6 +9,7 @@ use Kirby\Panel\Controller\Dialog\PageCreateDialogController;
 use Kirby\Panel\Field;
 use Kirby\Panel\Panel;
 use Kirby\Panel\Ui\Dialog\FormDialog;
+use Kirby\Toolkit\I18n;
 use Kirby\Toolkit\Str;
 use Kirby\Uuid\Uuids;
 
@@ -25,6 +25,10 @@ class ModuleCreateDialog extends PageCreateDialogController
   public function __construct(
     protected ModulesField $field
   ) {
+    if ($field->templates() === []) {
+      throw new NotFoundException(I18n::translate('modules.create.error.notemplates'));
+    }
+
     parent::__construct(
       parent: $field->container() ?? $field->createContainer(),
       blueprints: $field->templates()
@@ -190,7 +194,7 @@ class ModuleCreateDialog extends PageCreateDialogController
       throw new NotFoundException($this->i18n('modules.create.error.notemplates'));
     }
 
-    return $template;
+    return ModuleRegistry::template($template);
   }
 
   private function bornInvalid(): bool

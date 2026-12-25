@@ -3,7 +3,7 @@
 namespace Medienbaecker\Modules;
 
 use Kirby\Api\Api;
-use Kirby\Blueprint\Blueprint;
+use Kirby\Blueprint\PageBlueprint;
 use Kirby\Cms\ModelWithContent;
 use Kirby\Cms\Page;
 use Kirby\Cms\Pages;
@@ -14,7 +14,6 @@ use Kirby\Form\Mixin;
 use Kirby\Reflection\Attributes\Prop;
 use Kirby\Toolkit\A;
 use Kirby\Toolkit\I18n;
-use Throwable;
 
 /**
  * Lists the modules of a page or the site. The modules are
@@ -153,18 +152,10 @@ class ModulesField extends DisplayField
     $blueprints = [];
 
     foreach ($this->templates() as $template) {
-      try {
-        $props = Blueprint::load('pages/' . $template);
-        $blueprints[] = [
-          'name'  => basename($props['name']),
-          'title' => I18n::translate($props['title'], $props['title']),
-        ];
-      } catch (Throwable) {
-        $blueprints[] = [
-          'name'  => $template,
-          'title' => ucfirst($template),
-        ];
-      }
+      $blueprints[] = [
+        'name'  => $template,
+        'title' => PageBlueprint::factory($this->model(), 'pages/' . $template)?->title() ?? ucfirst($template),
+      ];
     }
 
     return $blueprints;

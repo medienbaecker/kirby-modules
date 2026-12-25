@@ -2,6 +2,7 @@
 
 namespace Medienbaecker\Modules;
 
+use Kirby\Blueprint\Blueprint;
 use Kirby\Exception\InvalidArgumentException;
 
 class ModuleChangeTypeDialog extends ModuleDialog
@@ -10,21 +11,9 @@ class ModuleChangeTypeDialog extends ModuleDialog
   {
     // Source the list from the module's owning `modules` field so the order
     // and allowed types match the create dialog exactly (same field, same
-    // `default`/`templates`/`templatesIgnore`). Fall back to the page's
-    // changeTemplate option, then the registry, for edge/recovery cases.
-    $blueprints = $this->allowedBlueprints();
-    if (empty($blueprints)) {
-      foreach (ModuleRegistry::load()['blueprints'] as $name => $props) {
-        if (!str_starts_with($name, 'pages/module.')) continue;
-        $blueprints[] = [
-          'name'  => str_replace('pages/', '', $name),
-          'title' => $props['title'] ?? ucfirst(str_replace('pages/module.', '', $name)),
-        ];
-      }
-    }
-
+    // `default`/`templates`/`templatesIgnore`).
     $types = [];
-    foreach ($blueprints as $blueprint) {
+    foreach ($this->allowedBlueprints() as $blueprint) {
       $types[] = [
         'name'  => $blueprint['name'],
         'title' => $blueprint['title'],
@@ -37,10 +26,10 @@ class ModuleChangeTypeDialog extends ModuleDialog
     // what the module currently is and the dialog has a valid current value.
     $currentName = $this->module->intendedTemplate()->name();
     if (!in_array($currentName, array_column($types, 'name'), true)) {
-      $currentProps = ModuleRegistry::load()['blueprints']['pages/' . $currentName] ?? null;
+      $currentProps = ModuleRegistry::hasBlueprint($currentName) ? Blueprint::extend('pages/' . $currentName) : null;
       array_unshift($types, [
         'name'     => $currentName,
-        'title'    => $currentProps['title'] ?? t('modules.missingTemplate') . ' (' . $currentName . ')',
+        'title'    => $currentProps ? $this->module->blueprint()->title() : t('modules.missingTemplate') . ' (' . $currentName . ')',
         ...ModuleRegistry::typeVisuals($currentName),
         'icon'     => $currentProps['icon'] ?? 'alert',
         'disabled' => true,
