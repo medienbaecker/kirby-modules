@@ -71,6 +71,8 @@ kirby make:module text
 <?= $page->modules() ?>
 ```
 
+New modules start [hidden](#visibility). Click "Hidden" on the card to show them on the website.
+
 ## How It Works
 
 A module is a regular page, set apart only by living inside a modules container. That way pages can act as modules without sacrificing regular subpages:
@@ -122,7 +124,7 @@ fields:
 
 Or set it in your [config](#config-options) to apply site-wide.
 
-Every module card has a preview button. Visible modules link to the module's anchor on the live page. Hidden modules get a signed preview URL (token + `_module` query param) instead, so authors can verify them on the live URL without a Panel login.
+Every module card has a preview button. Visible modules link to the module's anchor on the live page. Hidden modules get a signed preview URL (token + `_module` query param) instead, so authors can verify them on the live URL without a Panel login, as long as the page itself is published.
 
 ### Anchors
 
