@@ -3,9 +3,13 @@
 namespace Medienbaecker\Modules;
 
 use Kirby\Cms\App;
+use Kirby\Cms\Languages;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Content\LockedContentException;
+use Kirby\Content\PlainTextStorage;
+use Kirby\Content\VersionCache;
+use Kirby\Content\VersionId;
 
 /**
  * Kirby's content lock is per model, so module edits wouldn't lock the
@@ -34,13 +38,24 @@ class HostLock
     if ($lock?->isLocked()) {
       throw new LockedContentException($lock);
     }
+    if ($host instanceof Page && $outerHost = static::hostOf($host)) {
+      static::ensureUnlocked($outerHost);
+    }
   }
 
   // Creates, refreshes or removes the mirror, depending on whether any
-  // module below the host still has unsaved changes.
-  public static function sync(Page|Site $host, ?string $language = null): void
+  // module below the host still has unsaved changes. A host can be a
+  // module itself, so this continues up to the page.
+  public static function sync(Page|Site $host): void
   {
-    $language ??= App::instance()->language()?->code() ?? 'default';
+    static::mirror($host, App::instance()->language()?->code() ?? 'default');
+    if ($host instanceof Page && $outerHost = static::hostOf($host)) {
+      static::sync($outerHost);
+    }
+  }
+
+  private static function mirror(Page|Site $host, string $language): void
+  {
     $changes = $host->version('changes');
     $latest = $host->version('latest');
 
@@ -71,18 +86,48 @@ class HostLock
     }
   }
 
+  // An unchanged mirror holds the default language's texts for everything
+  // untranslated, so it has to follow the content it was copied from
+  public static function refresh(Page|Site $host, Page|Site $old): void
+  {
+    if (ModulesField::names($host) === []) return;
+
+    $changes = $host->version('changes');
+    $latest = $host->version('latest');
+    $storage = $host->storage();
+    foreach (Languages::ensure() as $language) {
+      if (!$changes->exists($language) || !$old->version('changes')->isIdentical('latest', $language)) {
+        continue;
+      }
+      $mirror = $changes->read($language);
+      $modified = $changes->modified($language);
+      $fields = array_intersect_key(
+        $latest->content($language)->toArray(),
+        $mirror + ($latest->read($language) ?? [])
+      );
+      if ($changes->lock($language)->isActive()) $fields['lock'] = $mirror['lock'] ?? null;
+
+      // Written directly to keep the editor's lock and its age
+      $storage->update(VersionId::changes(), $language, $fields);
+      if ($storage instanceof PlainTextStorage) {
+        touch($storage->contentFile(VersionId::changes(), $language), $modified);
+      }
+      VersionCache::remove($changes, $language);
+    }
+  }
+
   // Delete and move affect the changes of every language
   public static function syncAll(Page|Site $host): void
   {
-    $languages = App::instance()->languages()->values()
-      ? array_map(fn($lang) => $lang->code(), App::instance()->languages()->values())
-      : ['default'];
-
-    foreach ($languages as $code) {
+    foreach (App::instance()->languages()->codes() as $code) {
       if ($host->version('changes')->exists($code) && static::hasPendingModules($host, $code)) {
         continue;
       }
-      static::sync($host, $code);
+      static::mirror($host, $code);
+    }
+
+    if ($host instanceof Page && $outerHost = static::hostOf($host)) {
+      static::syncAll($outerHost);
     }
   }
 
@@ -132,13 +177,19 @@ class HostLock
   {
     $language = App::instance()->language()?->code() ?? 'default';
 
-    if ($model instanceof Page && $model->isModule()) {
-      static::hostOf($model)?->version('changes')->unlock($language);
-      return;
+    $host = $model;
+    while ($host instanceof Page && $host = static::hostOf($host)) {
+      $host->version('changes')->unlock($language);
     }
 
-    foreach (static::pendingModules($model, $language) as $module) {
+    static::unlockModules($model, $language);
+  }
+
+  private static function unlockModules(Page|Site $host, string $language): void
+  {
+    foreach (static::pendingModules($host, $language) as $module) {
       $module->version('changes')->unlock($language);
+      static::unlockModules($module, $language);
     }
   }
 

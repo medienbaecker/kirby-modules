@@ -55,17 +55,13 @@ return [
       return $result;
     }
 
-    $isModule = $model instanceof Page && $model->isModule();
-    $host = $isModule ? HostLock::hostOf($model) : $model;
-
     try {
       if ($action === 'publish') ModuleChangesCascade::publish($model);
       if ($action === 'discard' && get('cascade') !== false) ModuleChangesCascade::discard($model);
     } finally {
       try {
-        if ($isModule) HostLock::sync($model);
-        if ($host && ($isModule || ModulesField::names($host) !== [])) {
-          HostLock::sync($host);
+        if (($model instanceof Page && $model->isModule()) || ModulesField::names($model) !== []) {
+          HostLock::sync($model);
         }
       } catch (Throwable) {
         // The mirror must never break the changes operation itself
@@ -74,6 +70,11 @@ return [
 
     return $result;
   },
+
+  'page.update:after' => fn($newPage, $oldPage) => HostLock::refresh($newPage, $oldPage),
+  'page.changeTitle:after' => fn($newPage, $oldPage) => HostLock::refresh($newPage, $oldPage),
+  'site.update:after' => fn($newSite, $oldSite) => HostLock::refresh($newSite, $oldSite),
+  'site.changeTitle:after' => fn($newSite, $oldSite) => HostLock::refresh($newSite, $oldSite),
 
   'page.delete:after' => function ($page) {
     if (!$page->isModule()) return;
@@ -87,12 +88,15 @@ return [
 
   'page.move:after' => function ($newPage, $oldPage) {
     if (!$newPage->isModule()) return;
-    foreach ([HostLock::hostOf($oldPage), HostLock::hostOf($newPage)] as $host) {
-      try {
-        if ($host) HostLock::syncAll($host);
-      } catch (Throwable) {
+    // Modules move as `kirby`, but the locks belong to the user
+    kirby()->impersonate(kirby()->user(null, false)?->id(), function () use ($newPage, $oldPage) {
+      foreach ([HostLock::hostOf($oldPage), HostLock::hostOf($newPage)] as $host) {
+        try {
+          if ($host) HostLock::syncAll($host);
+        } catch (Throwable) {
+        }
       }
-    }
+    });
   },
 
 
