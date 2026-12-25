@@ -426,6 +426,7 @@ export default {
         }
       }
       this.descendantPendingIds = this.descendantPendingIds.filter((id) => currentIds.has(id));
+      this.saveCollapsedState();
 
       // Don't adopt another user's changes while they hold the page lock
       if (this.isHostLocked) {
