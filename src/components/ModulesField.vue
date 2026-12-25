@@ -430,8 +430,6 @@ export default {
 
       // Don't adopt another user's changes while they hold the page lock
       if (this.isHostLocked) {
-        this._merged = {};
-        this._failedSaves = {};
         this.serverPendingIds = [];
         this.descendantPendingIds = [];
         this.undirtyParent();
@@ -509,6 +507,7 @@ export default {
     // After a language switch, the list loads the cards it reveals again.
     async loadFieldsChunk(modules, reveal) {
       const language = this.$panel.language.code;
+      const started = pageRequestsStarted;
       try {
         const response = await this.$api.post(this.fieldUrl + "/fields", {
           ids: modules.map((m) => m.id),
@@ -516,6 +515,10 @@ export default {
         if (this.$panel.language.code !== language) {
           if (!reveal) await this.loadFieldsChunk(modules);
           return;
+        }
+        if (pageRequestsStarted !== started) {
+          await Promise.allSettled(pageRequests);
+          return this.loadFieldsChunk(modules, reveal);
         }
         for (const module of modules) {
           const entry = response[module.id];
@@ -793,7 +796,7 @@ export default {
     },
 
     hasFailedSaves() {
-      return Object.keys(this._failedSaves).length > 0;
+      return !this.isHostLocked && Object.keys(this._failedSaves).length > 0;
     },
 
     flushChanges() {
