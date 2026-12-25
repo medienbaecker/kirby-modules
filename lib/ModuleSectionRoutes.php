@@ -325,11 +325,11 @@ class ModuleSectionRoutes
     }
   }
 
-  public static function toggleVisibility(?Page $container, string $childId): array
+  public static function toggleVisibility(?Page $container, string $childId, bool $hidden): array
   {
     $child = self::resolveModule($childId);
     self::assertChildOf($child, $container);
-    self::flipHidden($child);
+    if ($child->isHidden() !== $hidden) self::flipHidden($child);
     return ['status' => 'ok'];
   }
 

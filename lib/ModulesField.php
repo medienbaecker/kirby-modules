@@ -132,10 +132,14 @@ class ModulesField extends DisplayField
       [
         'pattern' => 'toggle-visibility/(:any)',
         'method'  => 'POST',
-        'action'  => fn (string $childId): array => ModuleSectionRoutes::toggleVisibility(
-          container: $field->container(),
-          childId: $childId
-        ),
+        'action'  => function (string $childId) use ($field): array {
+          /** @var Api $this */
+          return ModuleSectionRoutes::toggleVisibility(
+            container: $field->container(),
+            childId: $childId,
+            hidden: $this->requestBody('hidden')
+          );
+        },
       ],
     ];
   }

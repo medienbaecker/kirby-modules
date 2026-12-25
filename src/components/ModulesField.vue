@@ -696,7 +696,7 @@ export default {
     async toggleVisibility(module) {
       try {
         await this.queuePageRequest(() =>
-          this.$api.post(this.fieldUrl + "/toggle-visibility/" + this.$api.pages.id(module.id)),
+          this.$api.post(this.fieldUrl + "/toggle-visibility/" + this.$api.pages.id(module.id), { hidden: !module.hidden }),
         );
         this.$events.emit("model.update");
         this.$nextTick(() => {
