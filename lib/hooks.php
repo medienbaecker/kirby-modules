@@ -10,6 +10,13 @@ use Medienbaecker\Modules\ModuleChangesCascade;
 use Medienbaecker\Modules\ModuleSectionRoutes;
 use Medienbaecker\Modules\ModulesField;
 
+// Modules move as `kirby`, after their own lock check
+$ensureUnlocked = function ($page) {
+  if ($page->isModule() && kirby()->user()?->isKirby() !== true) {
+    ModuleSectionRoutes::ensureModuleAndHostUnlocked($page);
+  }
+};
+
 return [
 
   // Module changes operations get a 423 while another user holds the
@@ -118,8 +125,9 @@ return [
     return $route;
   },
 
-  'page.move:before' => function ($page, $parent) {
+  'page.move:before' => function ($page, $parent) use ($ensureUnlocked) {
     if (!$page->isModule()) return;
+    $ensureUnlocked($page);
 
     if (!$parent instanceof Page || !$parent->isModuleContainer()) {
       throw new PermissionException(t('modules.move.notallowed'));
@@ -136,8 +144,10 @@ return [
     }
   },
 
-  // Kirby's DELETE /api/pages/{id} route doesn't gate on the changes lock.
+  // Kirby's own routes and dialogs don't gate on the changes lock.
   'page.delete:before' => function ($page) {
     if ($page->isModule()) ModuleSectionRoutes::ensureModuleAndHostUnlocked($page);
-  }
+  },
+  'page.changeSlug:before' => $ensureUnlocked,
+  'page.changeTemplate:before' => $ensureUnlocked,
 ];
