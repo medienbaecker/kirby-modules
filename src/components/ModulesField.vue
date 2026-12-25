@@ -252,6 +252,8 @@ export default {
       this.drafts = {};
       this._merged = {};
       this._failedSaves = {};
+      this.descendantPendingIds = [];
+      this._lastReportedDirty = undefined;
       this._onReload();
     },
     // Saving the page only refreshes the props, without a new timestamp
@@ -393,7 +395,7 @@ export default {
         if (e?.response?.status === 404) return;
         this.handleError(e);
       } finally {
-        this.isLoading = false;
+        if (this.$panel.language.code === language) this.isLoading = false;
       }
     },
 
@@ -490,9 +492,10 @@ export default {
         const chunk = modules.slice(i, i + CHUNK);
         tasks.push(
           this.loadFieldsChunk(chunk).then(() => {
+            const collapsed = this.loadCollapsedState();
             for (const m of chunk) {
               delete this.loadingModules[m.id];
-              if (reveal) this.expanded[m.id] = true;
+              if (reveal) this.expanded[m.id] = !collapsed.includes(m.id);
             }
           }),
         );
@@ -506,7 +509,7 @@ export default {
         const response = await this.$api.post(this.fieldUrl + "/fields", {
           ids: modules.map((m) => m.id),
         });
-        if (this.$panel.language.code !== language) return;
+        if (this.$panel.language.code !== language) return this.loadFieldsChunk(modules);
         for (const module of modules) {
           const entry = response[module.id];
           if (!entry || entry.error) {
@@ -526,7 +529,7 @@ export default {
         });
         if (isOutdated) this._onRefresh();
       } catch (e) {
-        if (this.$panel.language.code !== language) return;
+        if (this.$panel.language.code !== language) return this.loadFieldsChunk(modules);
         this.handleError(e);
         for (const module of modules) {
           this.fieldData[module.id] = { error: true };
