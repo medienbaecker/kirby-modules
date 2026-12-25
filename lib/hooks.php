@@ -10,7 +10,7 @@ use Medienbaecker\Modules\ModuleChangesCascade;
 use Medienbaecker\Modules\ModuleSectionRoutes;
 use Medienbaecker\Modules\ModulesField;
 
-// Modules move as `kirby`, after their own lock check
+// Modules are renamed as `kirby` while they move, after their own lock check
 $ensureUnlocked = function ($page) {
   if ($page->isModule() && kirby()->user()?->isKirby() !== true) {
     ModuleSectionRoutes::ensureModuleAndHostUnlocked($page);
@@ -125,9 +125,8 @@ return [
     return $route;
   },
 
-  'page.move:before' => function ($page, $parent) use ($ensureUnlocked) {
+  'page.move:before' => function ($page, $parent) {
     if (!$page->isModule()) return;
-    $ensureUnlocked($page);
 
     if (!$parent instanceof Page || !$parent->isModuleContainer()) {
       throw new PermissionException(t('modules.move.notallowed'));
@@ -141,6 +140,12 @@ return [
 
     if (!in_array($page->intendedTemplate()->name(), $targetField->templates())) {
       throw new PermissionException(t('modules.move.notallowed'));
+    }
+
+    // The plugin's own move runs as `kirby`, after the same checks
+    if (kirby()->user()?->isKirby() !== true) {
+      ModuleSectionRoutes::assertMovable($page, $parent->parentModel());
+      $targetField->ensureRoom();
     }
   },
 
