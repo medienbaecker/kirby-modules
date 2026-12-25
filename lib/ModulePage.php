@@ -54,9 +54,8 @@ class ModulePage extends Page
     return self::$ownerBlueprints[$key] ?? parent::blueprints($inField);
   }
 
-  // A module's container slug equals its owning field's name on the host
-  // page. Build that one field by name rather than all of the host's fields,
-  // which also instantiates the others (e.g. files) and can error outside a
+  // Build only the field that owns the container. Building all of the host's
+  // fields also instantiates the others (e.g. files) and can error outside a
   // normal request.
   public function ownerField(): ?ModulesField
   {

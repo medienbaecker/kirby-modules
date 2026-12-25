@@ -303,7 +303,7 @@ class ModuleSectionRoutes
     ]);
 
     $source->purge();
-    self::sort($source, $source->children()->keys());
+    self::sort($source, []);
 
     return $moved;
   }
@@ -387,24 +387,11 @@ class ModuleSectionRoutes
     ])->publish());
   }
 
-  public static function shouldAutopublish(?Blueprint $blueprint, ?Page $container): bool
+  public static function shouldAutopublish(?Blueprint $blueprint, Page $container): bool
   {
     return self::asBool($blueprint?->autopublish())
-      ?? self::fieldAutopublish($container)
+      ?? ModulesField::forContainer($container)?->autopublish()
       ?? option('medienbaecker.modules.autopublish', false) === true;
-  }
-
-  private static function fieldAutopublish(?Page $container): ?bool
-  {
-    if (!$container) {
-      return null;
-    }
-    try {
-      $field = ModulesField::forContainer($container);
-    } catch (\Throwable) {
-      return null;
-    }
-    return $field?->autopublish();
   }
 
   private static function asBool(mixed $value): ?bool

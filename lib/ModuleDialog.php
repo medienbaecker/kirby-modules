@@ -18,11 +18,10 @@ abstract class ModuleDialog extends DialogController
   {
     parent::__construct();
 
-    $module = kirby()->page(str_replace('+', '/', $id));
-    if (!$module?->isAccessible() || !$module->isModule()) {
+    $this->module = ModuleSectionRoutes::resolveModule($id);
+    if (!$this->module->isModule()) {
       throw new NotFoundException('Module not found');
     }
-    $this->module = $module;
   }
 
   abstract public function load(): array;

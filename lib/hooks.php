@@ -1,13 +1,13 @@
 <?php
 
 use Kirby\Cms\Page;
-use Kirby\Content\LockedContentException;
 use Kirby\Exception\Exception;
 use Kirby\Exception\PermissionException;
 use Kirby\Http\Response;
 use Kirby\Panel\Panel;
 use Medienbaecker\Modules\HostLock;
 use Medienbaecker\Modules\ModuleChangesCascade;
+use Medienbaecker\Modules\ModuleSectionRoutes;
 use Medienbaecker\Modules\ModulesField;
 
 return [
@@ -138,13 +138,6 @@ return [
 
   // Kirby's DELETE /api/pages/{id} route doesn't gate on the changes lock.
   'page.delete:before' => function ($page) {
-    if (!$page->isModule()) return;
-    $lock = $page->lock();
-    if ($lock?->isLocked()) {
-      throw new LockedContentException($lock);
-    }
-    if ($host = HostLock::hostOf($page)) {
-      HostLock::ensureUnlocked($host);
-    }
+    if ($page->isModule()) ModuleSectionRoutes::ensureModuleAndHostUnlocked($page);
   }
 ];

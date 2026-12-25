@@ -30,7 +30,7 @@ class ModuleCreateDialog extends PageCreateDialogController
     }
 
     parent::__construct(
-      parent: $field->container() ?? $field->createContainer(),
+      parent: $field->createContainer(),
       blueprints: $field->templates()
     );
   }
@@ -170,7 +170,7 @@ class ModuleCreateDialog extends PageCreateDialogController
     }
     $this->guardListedFields();
 
-    // Modules are always created as drafts (see ModuleRegistry::add())
+    // Modules are always created as drafts (see ModuleRegistry::readBlueprint())
     // and promoted to listed once their visibility is set.
     $input = $this->sanitize($this->request->get());
     $this->validate($input);
@@ -183,8 +183,7 @@ class ModuleCreateDialog extends PageCreateDialogController
     return ['event' => ['page.create', 'model.update'], 'id' => $page->id()];
   }
 
-  // Rejects a field without module types and a tampered
-  // template that isn't one of the field's module types.
+  // Rejects a tampered template that isn't one of the field's module types.
   public function template(): string
   {
     $names    = $this->blueprints;
