@@ -229,7 +229,7 @@ class ModuleRegistry
     ];
 
     try {
-      $blueprintArray = array_merge($defaults, Data::read($path));
+      $blueprintArray = array_merge($defaults, Blueprint::extend(Data::read($path)));
     } catch (\Exception $e) {
       throw new Exception(
         message: 'The blueprint "' . $path . '" could not be loaded: ' . $e->getMessage(),
