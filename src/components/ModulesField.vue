@@ -87,6 +87,20 @@ function wrapContentRequest(panel) {
     return request;
   };
   content.request._wrapped = true;
+
+  // Kirby stays on the current language when this returns false
+  const unlock = content.unlock.bind(content);
+  content.unlock = async (env) => {
+    if (content.isCurrent(env)) {
+      for (const field of fields) {
+        field.saveMerged();
+        field.flushChanges();
+      }
+      await Promise.allSettled(moduleRequests);
+      if ([...fields].some((field) => field.hasFailedSaves())) return false;
+    }
+    return unlock(env);
+  };
 }
 
 export default {
@@ -291,6 +305,10 @@ export default {
     this._onMoved = (event) => {
       if (!event?.parent || event.parent === this.parent) this.fetch();
     };
+    this._onBeforeUnload = (event) => {
+      this.flushChanges();
+      if (moduleRequests.size || this.hasFailedSaves()) event.preventDefault();
+    };
     this._onDescendantDirty = ({ parent, dirty }) => this.handleDescendantDirty(parent, dirty);
     // A stale module loads its values first, so the event's values don't
     // land on the ones from before the view reload.
@@ -315,6 +333,7 @@ export default {
     this.$events.on("modules.published", this._onPublished);
     this.$events.on("content.discard", this._onDiscard);
     this.$events.on("modules.dirty", this._onDescendantDirty);
+    this.$events.on("beforeunload", this._onBeforeUnload);
   },
   mounted() {
     document.addEventListener("mousedown", this.onClickOutside);
@@ -334,6 +353,7 @@ export default {
     this.$events.off("modules.published", this._onPublished);
     this.$events.off("content.discard", this._onDiscard);
     this.$events.off("modules.dirty", this._onDescendantDirty);
+    this.$events.off("beforeunload", this._onBeforeUnload);
     document.removeEventListener("mousedown", this.onClickOutside);
     document.removeEventListener("focusin", this.onClickOutside, true);
   },
@@ -760,6 +780,10 @@ export default {
       moduleRequests.add(request);
       request.finally(() => moduleRequests.delete(request)).catch(() => { });
       return request;
+    },
+
+    hasFailedSaves() {
+      return Object.keys(this._failedSaves).length > 0;
     },
 
     flushChanges() {
