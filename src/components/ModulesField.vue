@@ -60,7 +60,6 @@ let pageRequestsStarted = 0;
 // content file.
 export function wrapContentRequest(panel) {
   const content = panel.content;
-  if (content.request._wrapped) return;
   const original = content.request.bind(content);
   content.request = (method = "save", values = {}, env = {}) => {
     const clean = Object.fromEntries(
@@ -86,7 +85,6 @@ export function wrapContentRequest(panel) {
     pageRequestsStarted++;
     return request;
   };
-  content.request._wrapped = true;
 
   // Kirby stays on the current language when this returns false
   const unlock = content.unlock.bind(content);

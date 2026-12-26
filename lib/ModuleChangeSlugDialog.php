@@ -33,15 +33,16 @@ class ModuleChangeSlugDialog extends ModuleDialog
   {
     $slug = Str::slug((string) kirby()->request()->body()->get('slug'));
 
-    if (ModuleRegistry::uniqueSlug($this->module->parent()->id(), $slug, except: $this->module) !== $slug) {
+    // Older content can share an anchor between fields, keeping it is fine
+    if (
+      $slug !== $this->module->slug() &&
+      ModuleRegistry::uniqueSlug($this->module->parent()->id(), $slug, except: $this->module) !== $slug
+    ) {
       throw new DuplicateException(tt('modules.changeAnchor.duplicate', ['anchor' => $slug]));
     }
 
-    try {
-      $module = $this->module->changeSlug($slug);
-    } catch (DuplicateException $e) {
-      throw new DuplicateException(tt('modules.changeAnchor.duplicate', ['anchor' => $e->getData()['slug']]));
-    }
+    $module = $this->module->changeSlug($slug);
+
     return ['event' => ['page.changeSlug', 'model.update'], 'id' => $module->id()];
   }
 }

@@ -107,7 +107,7 @@ Each module's visibility can be toggled with a single click on its card. Hidden 
 
 <img width="1132" height="188" alt="Screenshot of two module cards, one marked Visible and one marked Hidden with a striped background" src=".github/visibility.webp" />
 
-New modules are created hidden, so editors can prepare content before it goes live. Set `autopublish: true` to create them visible instead. The setting closest to a module wins, so you can turn it on for a single type or one field even when everything else stays hidden:
+New modules are created hidden, so editors can prepare content before it goes live. Unsaved changes have to be saved before a hidden module can be shown. Set `autopublish: true` to create them visible instead. The setting closest to a module wins, so you can turn it on for a single type or one field even when everything else stays hidden:
 
 ```yml
 # site/blueprints/modules/hero.yml
@@ -136,7 +136,7 @@ fields:
 
 The button on the card then only affects the language you're editing. New modules still start hidden in all languages, and the first click shows them in all of them. Like `autopublish`, it can also be set in your [config](#config-options), and the field wins.
 
-Every module card has a preview button. Visible modules link to the module's anchor on the live page. Hidden modules get a signed preview URL (token + `_module` query param) instead, so authors can verify them on the live URL without a Panel login, as long as the page itself is published.
+Every module card has a preview button. Visible modules link to the module's anchor on the live page. Hidden modules get a signed preview URL (token + `_module` query param) instead, so authors can verify them on the live URL without a Panel login, as long as the page itself is published. This link also shows unsaved changes.
 
 ### Anchors
 
@@ -146,7 +146,7 @@ A module's slug doubles as its anchor. Use it as the element ID in your snippet:
 <div id="<?= $module->slug() ?>">
 ```
 
-The anchor is always visible on the module card (e.g. `#text`) and can be changed by clicking it, or via "Change anchor" in the toolbar's dropdown.
+The anchor is always visible on the module card (e.g. `#text`) and can be changed by clicking it, or via "Change anchor" in the toolbar's dropdown. Anchors are unique across all modules fields of a page.
 
 ### Labels
 
@@ -485,6 +485,8 @@ The second argument targets a named container:
 ```php
 $page->createModule($props, 'sidebar');
 ```
+
+Slugs are unique across all containers of the page, so this module becomes `text-2` when there is a `text` in another one.
 
 ### Panel events
 
