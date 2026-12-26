@@ -301,7 +301,12 @@ class ModuleRegistry
       $siblings = $siblings->not($except);
     }
 
-    while ($siblings->findBy('slug', $slug) || $siblings->findBy('uid', $slug) || in_array($slug, $reserved, true)) {
+    foreach ($siblings as $sibling) {
+      $reserved[] = $sibling->uid();
+      foreach (kirby()->languages()->codes() as $code) $reserved[] = $sibling->slug($code);
+    }
+
+    while (in_array($slug, $reserved, true)) {
       $slug = Str::increment($slug, '-', 2);
     }
     return $slug;
