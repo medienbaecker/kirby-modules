@@ -3,6 +3,7 @@
 namespace Medienbaecker\Modules;
 
 use Kirby\Exception\DuplicateException;
+use Kirby\Toolkit\Str;
 
 class ModuleChangeSlugDialog extends ModuleDialog
 {
@@ -30,8 +31,14 @@ class ModuleChangeSlugDialog extends ModuleDialog
 
   public function submit(): array
   {
+    $slug = Str::slug((string) kirby()->request()->body()->get('slug'));
+
+    if (ModuleRegistry::uniqueSlug($this->module->parent()->id(), $slug, except: $this->module) !== $slug) {
+      throw new DuplicateException(tt('modules.changeAnchor.duplicate', ['anchor' => $slug]));
+    }
+
     try {
-      $module = $this->module->changeSlug(kirby()->request()->body()->get('slug'));
+      $module = $this->module->changeSlug($slug);
     } catch (DuplicateException $e) {
       throw new DuplicateException(tt('modules.changeAnchor.duplicate', ['anchor' => $e->getData()['slug']]));
     }

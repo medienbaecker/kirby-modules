@@ -288,7 +288,7 @@ class ModuleRegistry
     }
 
     // Match the create guard, which checks the slug against drafts too.
-    $siblings = $parent->childrenAndDrafts();
+    $siblings = $parent->childrenAndDrafts()->clone();
 
     // Anchors share one page, so check its other modules fields as well.
     if ($parent->isModuleContainer()) {
