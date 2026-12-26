@@ -332,25 +332,22 @@ class ModuleSectionRoutes
     }
   }
 
-  public static function toggleVisibility(?Page $container, string $childId, bool $hidden, bool $everywhere = false): array
+  public static function toggleVisibility(?Page $container, string $childId, bool $hidden): array
   {
     $child = self::resolveModule($childId);
     self::assertChildOf($child, $container);
-    if ($everywhere || $child->isHidden() !== $hidden) self::flipHidden($child, $everywhere);
+    if ($child->isHidden() !== $hidden) self::flipHidden($child);
     return ['status' => 'ok'];
   }
 
   public static function canToggleVisibility(Page $child): bool
   {
-    return self::visibilityLanguage($child) === null
-      ? self::canHideEverywhere($child)
-      : $child->guards()->isAvailable('update');
-  }
+    if (self::visibilityLanguage($child) !== null) {
+      return $child->guards()->isAvailable('update');
+    }
 
-  // The hidden state is written to the default language, which guards
-  // can lock while the current one is editable
-  public static function canHideEverywhere(Page $child): bool
-  {
+    // The hidden state is written to the default language, which guards
+    // can lock while the current one is editable
     $kirby = kirby();
     $current = $kirby->language()?->code();
 
@@ -362,13 +359,11 @@ class ModuleSectionRoutes
     }
   }
 
-  // `$everywhere` hides the module in all languages. Without it, a module
-  // that is hidden in all of them is shown in all of them.
-  public static function flipHidden(Page $child, bool $everywhere = false): bool
+  public static function flipHidden(Page $child): bool
   {
     self::ensureModuleAndHostUnlocked($child);
-    $hidden = $child->isHidden() && $everywhere === false;
-    $language = $everywhere ? null : self::visibilityLanguage($child);
+    $hidden = $child->isHidden();
+    $language = self::visibilityLanguage($child);
 
     if ($hidden && $child->hasPendingChangesDeep()) {
       throw new InvalidArgumentException(message: t('modules.visibility.unsaved'));
@@ -415,7 +410,8 @@ class ModuleSectionRoutes
     );
   }
 
-  // The language the visibility button works for, null for all of them
+  // The language the visibility button works for, null for all of them.
+  // A module that is hidden in all languages is shown in all of them.
   private static function visibilityLanguage(Page $child): ?string
   {
     if (self::isHiddenEverywhere($child) || self::hasVisibilityPerLanguage($child) === false) {

@@ -81,7 +81,6 @@ export default {
     "sort",
     "toggle",
     "toggle-visibility",
-    "hide-everywhere",
   ],
   data() {
     return {
@@ -182,12 +181,6 @@ export default {
               click: () => this.$emit("toggle-visibility"),
               disabled: !p.visibility,
             },
-            ...(this.module.canHideEverywhere ? [{
-              icon: "hidden",
-              label: this.$t("modules.hideEverywhere"),
-              click: () => this.$emit("hide-everywhere"),
-              disabled: !p.hideEverywhere,
-            }] : []),
             ...(this.module.previewUrl ? [{
               icon: "open",
               label: this.$t("preview"),

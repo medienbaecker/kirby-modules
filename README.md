@@ -134,7 +134,7 @@ fields:
     visibilityPerLanguage: true
 ```
 
-The button on the card then only affects the language you're editing, and "Hide in all languages" in the card's dropdown hides the module everywhere. New modules still start hidden in all languages, and the first click shows them in all of them. Like `autopublish`, it can also be set in your [config](#config-options), and the field wins.
+The button on the card then only affects the language you're editing. New modules still start hidden in all languages, and the first click shows them in all of them. Like `autopublish`, it can also be set in your [config](#config-options), and the field wins.
 
 Every module card has a preview button. Visible modules link to the module's anchor on the live page. Hidden modules get a signed preview URL (token + `_module` query param) instead, so authors can verify them on the live URL without a Panel login, as long as the page itself is published.
 

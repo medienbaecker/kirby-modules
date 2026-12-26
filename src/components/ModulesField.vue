@@ -14,8 +14,7 @@
           :selected="selectedModule === module.id" :values="currentValues(module.id)"
           :columns="fieldData[module.id]?.columns" :page-url="$api.pages.url(module.id)"
           :has-error="!!(fieldData[module.id] && fieldData[module.id].error)" :can-add="canAdd" :is-full="isFull" @toggle="toggle(module)"
-          @toggle-visibility="toggleVisibility(module, { hidden: !module.hidden })"
-          @hide-everywhere="toggleVisibility(module, { hidden: true, everywhere: true })" @select="select(module)" @input="onInput(module, $event)"
+          @toggle-visibility="toggleVisibility(module)" @select="select(module)" @input="onInput(module, $event)"
           @add="addAt(module, $event)" @edit="edit(module)" @remove="remove(module)" @duplicate="duplicate(module)"
           @move="moveModule(module)" @change-type="changeType(module)" @change-slug="changeSlug(module)"
           @sort="sortModule(module, $event)" />
@@ -742,10 +741,10 @@ export default {
       }
     },
 
-    async toggleVisibility(module, visibility) {
+    async toggleVisibility(module) {
       try {
         await this.queuePageRequest(() =>
-          this.$api.post(this.fieldUrl + "/toggle-visibility/" + this.$api.pages.id(module.id), visibility),
+          this.$api.post(this.fieldUrl + "/toggle-visibility/" + this.$api.pages.id(module.id), { hidden: !module.hidden }),
         );
         this.$events.emit("model.update");
       } catch (e) {

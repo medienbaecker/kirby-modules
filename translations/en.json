@@ -17,7 +17,6 @@
   "missingTemplate": "Missing module type",
   "missingTemplate.info": "The blueprint for this module type no longer exists. Change the type or delete the module.",
   "unpublish": "Hide",
-  "hideEverywhere": "Hide in all languages",
   "hidden": "Hidden",
   "visible": "Visible",
   "visibility": "Visibility",

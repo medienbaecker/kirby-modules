@@ -144,8 +144,7 @@ class ModulesField extends DisplayField
           return ModuleSectionRoutes::toggleVisibility(
             container: $field->container(),
             childId: $childId,
-            hidden: $this->requestBody('hidden'),
-            everywhere: $this->requestBody('everywhere') === true
+            hidden: $this->requestBody('hidden')
           );
         },
       ],
