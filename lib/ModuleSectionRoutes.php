@@ -382,12 +382,15 @@ class ModuleSectionRoutes
     $hiddenLanguages = $hidden
       ? array_diff($hiddenLanguages, [$language])
       : [...$hiddenLanguages, $language];
+    $value = count($hiddenLanguages) === kirby()->languages()->count()
+      ? 'true'
+      : implode(', ', $hiddenLanguages);
 
     // One value on the default language, which guards can lock
     // while the current one is editable
     kirby()->impersonate('kirby', fn() => self::writeHidden(
       $child,
-      implode(', ', $hiddenLanguages) ?: null,
+      $value ?: null,
       kirby()->defaultLanguage()->code()
     ));
     return !$hidden;
@@ -421,10 +424,10 @@ class ModuleSectionRoutes
   }
 
   // The language the visibility button works for, null for all of them.
-  // New modules are hidden everywhere and shown everywhere at once.
+  // The default language always stands for the whole module.
   private static function visibilityLanguage(Page $child): ?string
   {
-    if (self::isHiddenEverywhere($child) || self::hasVisibilityPerLanguage($child) === false) {
+    if (self::hasVisibilityPerLanguage($child) === false || kirby()->language()->isDefault()) {
       return null;
     }
     return kirby()->language()->code();
@@ -437,9 +440,9 @@ class ModuleSectionRoutes
 
   private static function hiddenLanguages(Page $child): array
   {
-    return array_intersect(
-      $child->content(kirby()->defaultLanguage()->code())->hidden()->split(),
-      kirby()->languages()->codes()
+    return array_filter(
+      kirby()->languages()->codes(),
+      fn($code) => $child->isHidden($code)
     );
   }
 
@@ -549,7 +552,10 @@ class ModuleSectionRoutes
 
   public static function isInvalid(Page $module): bool
   {
-    return self::formErrors($module) !== [];
+    return array_filter(
+      array_keys(self::formErrors($module)),
+      fn($code) => !$module->isHidden($code)
+    ) !== [];
   }
 
   // Languages without a saved translation repeat the default language

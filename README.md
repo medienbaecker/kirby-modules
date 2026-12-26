@@ -124,7 +124,7 @@ fields:
 
 Or set it in your [config](#config-options) to apply site-wide.
 
-On multi-language sites, a module is shown or hidden in all languages at once. Set `visibilityPerLanguage: true` to let editors do it for each language:
+On multi-language sites, a module is shown or hidden in all languages at once. Set `visibilityPerLanguage: true` to let editors make exceptions:
 
 ```yml
 # site/blueprints/pages/home.yml
@@ -134,7 +134,7 @@ fields:
     visibilityPerLanguage: true
 ```
 
-The button on the card then only affects the language you're editing. New modules still start hidden in all languages, and the first click shows them in all of them. Like `autopublish`, it can also be set in your [config](#config-options), and the field wins.
+In the default language, the button on the card still shows or hides the module in all languages. In any other language, it only affects that one. To make a module that only exists in French, add it, switch to French and show it there. Showing or hiding it in the default language resets these exceptions. Like `autopublish`, it can also be set in your [config](#config-options), and the field wins.
 
 Every module card has a preview button. Visible modules link to the module's anchor on the live page. Hidden modules get a signed preview URL (token + `_module` query param) instead, so authors can verify them on the live URL without a Panel login, as long as the page itself is published. This link also shows unsaved changes.
 
@@ -532,7 +532,7 @@ return [
   // Create new modules visible instead of hidden (default: false)
   'medienbaecker.modules.autopublish' => true,
 
-  // Show and hide modules in each language separately (default: false)
+  // Let editors show and hide modules in single languages (default: false)
   'medienbaecker.modules.visibilityPerLanguage' => true,
 
   // Override the page model for all module types
