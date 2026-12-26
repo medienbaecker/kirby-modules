@@ -134,7 +134,7 @@ fields:
     visibilityPerLanguage: true
 ```
 
-In the default language, the button on the card still shows or hides the module in all languages. In any other language, it only affects that one. To make a module that only exists in French, add it, switch to French and show it there. Showing or hiding it in the default language resets these exceptions. Like `autopublish`, it can also be set in your [config](#config-options), and the field wins.
+In the default language, the button on the card still shows or hides the module in all languages. In any other language, it only affects that one. To show a module only in French, hide it in the default language, then switch to French and show it there. Showing or hiding it in the default language resets these exceptions. After adding a language to the site, check the modules that are hidden in the default language: those shown in another language also show in the new one. Like `autopublish`, it can also be set in your [config](#config-options), and the field wins.
 
 Every module card has a preview button. Visible modules link to the module's anchor on the live page. Hidden modules get a signed preview URL (token + `_module` query param) instead, so authors can verify them on the live URL without a Panel login, as long as the page itself is published. This link also shows unsaved changes.
 

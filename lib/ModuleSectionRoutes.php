@@ -399,7 +399,10 @@ class ModuleSectionRoutes
   // Without a language, the module is about to show in all of them
   private static function ensureNoPendingChanges(Page $child, ?string $language): void
   {
-    if ($child->hasPendingChangesDeep()) {
+    if (
+      $child->hasPendingChangesDeep()
+      || ($language !== null && ModuleChangesCascade::hasPending($child, self::sourceLanguage($child, $language)))
+    ) {
       throw new InvalidArgumentException(message: t('modules.visibility.unsaved'));
     }
     if ($language !== null) return;
@@ -552,10 +555,23 @@ class ModuleSectionRoutes
 
   public static function isInvalid(Page $module): bool
   {
-    return array_filter(
-      array_keys(self::formErrors($module)),
-      fn($code) => !$module->isHidden($code)
-    ) !== [];
+    if (kirby()->multilang() === false) return self::formErrors($module) !== [];
+
+    $visible = array_filter(kirby()->languages()->codes(), fn($code) => !$module->isHidden($code));
+    $sources = array_unique(array_map(fn($code) => self::sourceLanguage($module, $code), $visible));
+
+    foreach ($sources as $code) {
+      if (self::formErrors($module, $code) !== []) return true;
+    }
+    return false;
+  }
+
+  // Without a saved translation, a language shows the default one's content
+  private static function sourceLanguage(Page $module, string $language): string
+  {
+    return $module->version('latest')->exists($language)
+      ? $language
+      : kirby()->defaultLanguage()->code();
   }
 
   // Languages without a saved translation repeat the default language
