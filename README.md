@@ -103,11 +103,11 @@ Modules are edited inline on the parent page: expand or collapse them, sort them
 
 ### Visibility
 
-Each module's visibility can be toggled with a single click on its card. Hidden modules stay in place, keeping their sort position and any inline edits, but the frontend skips over them when rendering. The card shows a striped background while a module is hidden.
+Each module's visibility can be toggled with a single click on its card. Hidden modules stay in place, keeping their sort position and any inline edits, but the frontend skips over them when rendering. The card shows a striped background while a module is hidden. Changes have to be saved before a hidden module can be shown.
 
 <img width="1132" height="188" alt="Screenshot of two module cards, one marked Visible and one marked Hidden with a striped background" src=".github/visibility.webp" />
 
-New modules are created hidden, so editors can prepare content before it goes live. Unsaved changes have to be saved before a hidden module can be shown. Set `autopublish: true` to create them visible instead. The setting closest to a module wins, so you can turn it on for a single type or one field even when everything else stays hidden:
+New modules are created hidden, so editors can prepare content before it goes live. Set `autopublish: true` to create them visible instead. The setting closest to a module wins, so you can turn it on for a single type or one field even when everything else stays hidden:
 
 ```yml
 # site/blueprints/modules/hero.yml
@@ -146,7 +146,7 @@ A module's slug doubles as its anchor. Use it as the element ID in your snippet:
 <div id="<?= $module->slug() ?>">
 ```
 
-The anchor is always visible on the module card (e.g. `#text`) and can be changed by clicking it, or via "Change anchor" in the toolbar's dropdown. Anchors are unique across all modules fields of a page.
+The anchor is always visible on the module card (e.g. `#text`) and can be changed by clicking it, or via "Change anchor" in the toolbar's dropdown. New anchors are unique across all modules fields of a page.
 
 ### Labels
 
@@ -165,7 +165,7 @@ fields:
 
 It's a [query](https://getkirby.com/docs/guide/blueprints/query-language) resolved from the module's fields and refreshed on every save, so a text module shows its current headline. An empty result falls back to the title.
 
-`$module->title()` returns the label as plain text, without anything in `<small>`. Escape it in your templates like any other field: `$module->title()->escape()`.
+`$module->title()` returns the label as plain text, without anything in `<small>` (unless that's all there is). Escape it in your templates like any other field: `$module->title()->escape()`.
 
 To give a brand-new module a meaningful label right away, also ask for that field in the [create dialog](#customizing-the-create-dialog).
 
@@ -486,7 +486,7 @@ The second argument targets a named container:
 $page->createModule($props, 'sidebar');
 ```
 
-Slugs are unique across all containers of the page, so this module becomes `text-2` when there is a `text` in another one.
+The default slug is unique across all containers of the page, so this module becomes `text-2` when there is a `text` in another one.
 
 ### Panel events
 

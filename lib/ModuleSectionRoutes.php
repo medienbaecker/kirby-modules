@@ -367,9 +367,10 @@ class ModuleSectionRoutes
     $hidden = $child->isHidden();
     $language = self::visibilityLanguage($child);
 
-    if ($hidden) self::ensureNoPendingChanges($child, $language);
-
-    if ($hidden) self::ensureValid($child, $language);
+    if ($hidden) {
+      self::ensureNoPendingChanges($child, $language);
+      self::ensureValid($child, $language);
+    }
 
     if ($language === null) {
       self::writeHidden($child, $hidden ? null : 'true', kirby()->defaultLanguage()?->code());
@@ -436,10 +437,10 @@ class ModuleSectionRoutes
 
   private static function hiddenLanguages(Page $child): array
   {
-    return array_values(array_intersect(
+    return array_intersect(
       $child->content(kirby()->defaultLanguage()->code())->hidden()->split(),
       kirby()->languages()->codes()
-    ));
+    );
   }
 
   private static function ensureValid(Page $child, ?string $language): void
@@ -577,7 +578,7 @@ class ModuleSectionRoutes
     foreach ($codes as $code) {
       $form = new Form(fields: $fields, model: $module, language: $code);
       $form->fill($module->content($code)->toArray());
-      if ($form->errors() !== []) $errors[$code] = $form->errors();
+      if ($invalid = $form->errors()) $errors[$code] = $invalid;
     }
     return $errors;
   }
