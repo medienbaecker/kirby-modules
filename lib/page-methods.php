@@ -44,7 +44,7 @@ return [
   // Can't use Page::renderVersionFromRequest()'s token check: it grants
   // token-less access to any listed page, but hidden modules are listed
   // too and must stay unaddressable without proof of access.
-  'modules' => function (string $container = 'modules') {
+  'modules' => function (string $container = 'modules', ?string $language = null) {
     $modules = new ModulesCollection;
     $modulesContainer = ModulesField::findContainer($this, $container);
     if (!$modulesContainer) return $modules;
@@ -61,7 +61,7 @@ return [
     }
 
     foreach ($modulesContainer->children() as $module) {
-      if ($module->isHidden() && $module->slug() !== $previewSlug) continue;
+      if ($module->isHidden($language) && $module->slug() !== $previewSlug) continue;
       $modules->append($module);
     }
     return $modules;

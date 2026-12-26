@@ -378,6 +378,7 @@ The same method works on a page collection: `$pages->modules()` merges the modul
 | ------------------------------- | ------------------------------------------------------------ |
 | `$page->modules()`              | All visible modules (default container)                      |
 | `$page->modules('sidebar')`     | Modules from a named container                               |
+| `$page->modules('modules', 'de')` | Modules visible in a specific language                     |
 | `$pages->modules()`             | Merge modules from every page in a collection                |
 | `$page->renderModules($params)` | Render all modules, optionally passing variables             |
 | `$page->createModule($props)`   | Create a module from code                                    |
