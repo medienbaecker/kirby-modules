@@ -87,10 +87,7 @@ return [
     $hidden = $this->content(kirby()->defaultLanguage()?->code())->hidden();
     $language ??= kirby()->language()?->code();
 
-    return $hidden->toBool() || (
-      in_array($language, $hidden->split(), true) &&
-      ModuleSectionRoutes::hasVisibilityPerLanguage($this)
-    );
+    return $hidden->toBool() || in_array($language, $hidden->split(), true);
   },
 
   'filePool' => function () {

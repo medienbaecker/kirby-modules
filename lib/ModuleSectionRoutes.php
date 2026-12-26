@@ -3,11 +3,13 @@
 namespace Medienbaecker\Modules;
 
 use Kirby\Blueprint\Blueprint;
+use Kirby\Cms\Language;
 use Kirby\Cms\ModelWithContent;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Content\LockedContentException;
 use Kirby\Content\VersionCache;
+use Kirby\Content\VersionId;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Exception\NotFoundException;
 use Kirby\Exception\PermissionException;
@@ -392,11 +394,7 @@ class ModuleSectionRoutes
     // while the current one is editable
     kirby()->impersonate('kirby', fn() => self::writeHidden(
       $child,
-      match (count($hiddenLanguages)) {
-        0                             => null,
-        kirby()->languages()->count() => 'true',
-        default                       => implode(', ', $hiddenLanguages),
-      },
+      implode(', ', $hiddenLanguages) ?: null,
       kirby()->defaultLanguage()->code()
     ));
     return !$hidden;
@@ -411,7 +409,7 @@ class ModuleSectionRoutes
   }
 
   // The language the visibility button works for, null for all of them.
-  // A module that is hidden in all languages is shown in all of them.
+  // New modules are hidden everywhere and shown everywhere at once.
   private static function visibilityLanguage(Page $child): ?string
   {
     if (self::isHiddenEverywhere($child) || self::hasVisibilityPerLanguage($child) === false) {
@@ -453,7 +451,10 @@ class ModuleSectionRoutes
 
     $changes = $child->version('changes');
     if ($changes->exists($language)) {
-      $changes->save(['hidden' => $value], $language);
+      // Written directly to keep the editor's lock
+      $language = Language::ensure($language);
+      $child->storage()->update(VersionId::changes(), $language, [...$changes->read($language), 'hidden' => $value]);
+      VersionCache::remove($changes, $language);
     }
 
     return $child;
