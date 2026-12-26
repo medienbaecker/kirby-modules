@@ -39,7 +39,7 @@ class ModuleSectionItem
     $label = $child instanceof ModulePage ? $child->labelHtml() : null;
 
     // A custom model can change the title
-    return $label !== null && Html::decode($label) === $title ? $label : Html::encode($title);
+    return $label !== null && $child->labelText() === $title ? $label : Html::encode($title);
   }
 
   private static function permissions(Page $child, bool $hasTemplate): array

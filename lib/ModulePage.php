@@ -194,9 +194,18 @@ class ModulePage extends Page
 
   public function title(): Field
   {
-    $label = Html::decode($this->labelHtml());
+    $label = $this->labelText();
 
     return new Field($this, 'title', $label !== '' ? $label : $this->moduleName());
+  }
+
+  // `<small>` is a note for the card, unless there is nothing else
+  public function labelText(): string
+  {
+    $label = $this->labelHtml() ?? '';
+    $text = trim(Html::decode(preg_replace('!<small\b.*?</small>!is', '', $label)));
+
+    return $text !== '' ? $text : Html::decode($label);
   }
 
   public function labelHtml(): ?string

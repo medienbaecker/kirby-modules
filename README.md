@@ -165,7 +165,7 @@ fields:
 
 It's a [query](https://getkirby.com/docs/guide/blueprints/query-language) resolved from the module's fields and refreshed on every save, so a text module shows its current headline. An empty result falls back to the title.
 
-`$module->title()` returns the label as plain text. Escape it in your templates like any other field: `$module->title()->escape()`.
+`$module->title()` returns the label as plain text, without anything in `<small>`. Escape it in your templates like any other field: `$module->title()->escape()`.
 
 To give a brand-new module a meaningful label right away, also ask for that field in the [create dialog](#customizing-the-create-dialog).
 
