@@ -59,8 +59,8 @@ class ModulesField extends DisplayField
   protected array|string $templatesIgnore = [];
 
   /**
-   * Whether editors can show and hide modules in single
-   * languages. Overrides the global option.
+   * Whether editors show and hide modules in each language
+   * separately. Overrides the global option.
    */
   #[Prop(export: false)]
   protected bool|null $visibilityPerLanguage = null;

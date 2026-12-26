@@ -426,14 +426,10 @@ class ModuleSectionRoutes
     );
   }
 
-  // The language the visibility button works for, null for all of them.
-  // The default language always stands for the whole module.
+  // The language the visibility button works for, null for all of them
   private static function visibilityLanguage(Page $child): ?string
   {
-    if (self::hasVisibilityPerLanguage($child) === false || kirby()->language()->isDefault()) {
-      return null;
-    }
-    return kirby()->language()->code();
+    return self::hasVisibilityPerLanguage($child) ? kirby()->language()->code() : null;
   }
 
   public static function isHiddenEverywhere(Page $child): bool

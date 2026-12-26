@@ -124,7 +124,7 @@ fields:
 
 Or set it in your [config](#config-options) to apply site-wide.
 
-On multi-language sites, a module is shown or hidden in all languages at once. Set `visibilityPerLanguage: true` to let editors make exceptions:
+On multi-language sites, a module is shown or hidden in all languages at once. Set `visibilityPerLanguage: true` to let editors do it for each language:
 
 ```yml
 # site/blueprints/pages/home.yml
@@ -134,7 +134,7 @@ fields:
     visibilityPerLanguage: true
 ```
 
-In the default language, the button on the card still shows or hides the module in all languages. In any other language, it only affects that one. To show a module only in French, hide it in the default language, then switch to French and show it there. Showing or hiding it in the default language resets these exceptions. After adding a language to the site, check the modules that are hidden in the default language: those shown in another language also show in the new one. Like `autopublish`, it can also be set in your [config](#config-options), and the field wins.
+The button on the card then only affects the language you're editing, including the default language. New modules start hidden in all languages, and each language shows them on its own. Without a translation, a language shows the content of the default language. A language you add to the site later shows every module that is visible in at least one language. Like `autopublish`, it can also be set in your [config](#config-options), and the field wins.
 
 Every module card has a preview button. Visible modules link to the module's anchor on the live page. Hidden modules get a signed preview URL (token + `_module` query param) instead, so authors can verify them on the live URL without a Panel login, as long as the page itself is published. This link also shows unsaved changes.
 
@@ -532,7 +532,7 @@ return [
   // Create new modules visible instead of hidden (default: false)
   'medienbaecker.modules.autopublish' => true,
 
-  // Let editors show and hide modules in single languages (default: false)
+  // Show and hide modules in each language separately (default: false)
   'medienbaecker.modules.visibilityPerLanguage' => true,
 
   // Override the page model for all module types
