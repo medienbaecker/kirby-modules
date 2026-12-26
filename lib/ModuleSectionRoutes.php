@@ -120,12 +120,12 @@ class ModuleSectionRoutes
     // A hidden source always duplicates as hidden; autopublish only decides
     // what happens when the source was visible.
     $language = kirby()->defaultLanguage()?->code();
-    $hidden = $child->isHidden()
+    $hidden = self::isHiddenEverywhere($child)
       || self::isInvalid($child)
       || !self::shouldAutopublish($child->blueprint(), $container);
     $duplicate = kirby()->impersonate(
       'kirby',
-      fn() => self::writeHidden($duplicate, $hidden ? 'true' : null, $language)
+      fn() => self::writeHidden($duplicate, $hidden ? 'true' : $child->content($language)->hidden()->value(), $language)
     );
 
     // Carry pending changes via the Version API, not a raw directory copy:
@@ -146,7 +146,7 @@ class ModuleSectionRoutes
       }
     }
     foreach ($pairs as [$source, $copy]) {
-      self::carryChanges($source, $copy, $source === $child ? $hidden : null, $language, $uuids);
+      self::carryChanges($source, $copy, $language, $uuids);
     }
 
     $duplicate = self::promote($duplicate, $child->num() + 1);
@@ -157,8 +157,7 @@ class ModuleSectionRoutes
     return ['status' => 'ok', 'id' => $duplicate->id()];
   }
 
-  // `$hidden` null leaves the hidden flag of the changes as it is
-  private static function carryChanges(Page $source, Page $copy, ?bool $hidden, ?string $language, array $uuids): void
+  private static function carryChanges(Page $source, Page $copy, ?string $language, array $uuids): void
   {
     if ($source->lock()?->isLocked()) {
       return;
@@ -181,12 +180,8 @@ class ModuleSectionRoutes
       } else {
         unset($fields['uuid']);
       }
-      if ($hidden !== null && $code === ($language ?? 'default')) {
-        if ($hidden) {
-          $fields['hidden'] = 'true';
-        } else {
-          unset($fields['hidden']);
-        }
+      if ($code === ($language ?? 'default')) {
+        $fields['hidden'] = $copy->content($language)->hidden()->value();
       }
       $copy->version('changes')->create($fields, $code);
     }
@@ -337,17 +332,24 @@ class ModuleSectionRoutes
     }
   }
 
-  public static function toggleVisibility(?Page $container, string $childId, bool $hidden): array
+  public static function toggleVisibility(?Page $container, string $childId, bool $hidden, bool $everywhere = false): array
   {
     $child = self::resolveModule($childId);
     self::assertChildOf($child, $container);
-    if ($child->isHidden() !== $hidden) self::flipHidden($child);
+    if ($everywhere || $child->isHidden() !== $hidden) self::flipHidden($child, $everywhere);
     return ['status' => 'ok'];
+  }
+
+  public static function canToggleVisibility(Page $child): bool
+  {
+    return self::visibilityLanguage($child) === null
+      ? self::canHideEverywhere($child)
+      : $child->guards()->isAvailable('update');
   }
 
   // The hidden state is written to the default language, which guards
   // can lock while the current one is editable
-  public static function canToggleVisibility(Page $child): bool
+  public static function canHideEverywhere(Page $child): bool
   {
     $kirby = kirby();
     $current = $kirby->language()?->code();
@@ -360,20 +362,79 @@ class ModuleSectionRoutes
     }
   }
 
-  public static function flipHidden(Page $child): bool
+  // `$everywhere` hides the module in all languages. Without it, a module
+  // that is hidden in all of them is shown in all of them.
+  public static function flipHidden(Page $child, bool $everywhere = false): bool
   {
     self::ensureModuleAndHostUnlocked($child);
-    $hidden = $child->isHidden();
+    $hidden = $child->isHidden() && $everywhere === false;
+    $language = $everywhere ? null : self::visibilityLanguage($child);
+
     if ($hidden && $child->hasPendingChangesDeep()) {
       throw new InvalidArgumentException(message: t('modules.visibility.unsaved'));
     }
-    if ($hidden && $invalid = self::invalidLanguages($child)) {
+
+    $invalid = $hidden ? self::invalidLanguages($child) : [];
+    if ($language !== null) $invalid = array_intersect($invalid, [$language]);
+    if ($invalid !== []) {
       throw new InvalidArgumentException(
         message: self::invalidMessage($invalid)
       );
     }
-    self::writeHidden($child, $hidden ? null : 'true', kirby()->defaultLanguage()?->code());
+
+    if ($language === null) {
+      self::writeHidden($child, $hidden ? null : 'true', kirby()->defaultLanguage()?->code());
+      return !$hidden;
+    }
+
+    $child->guards()->ensureAvailable('update');
+    $hiddenLanguages = self::hiddenLanguages($child);
+    $hiddenLanguages = $hidden
+      ? array_diff($hiddenLanguages, [$language])
+      : [...$hiddenLanguages, $language];
+
+    // One value on the default language, which guards can lock
+    // while the current one is editable
+    kirby()->impersonate('kirby', fn() => self::writeHidden(
+      $child,
+      match (count($hiddenLanguages)) {
+        0                             => null,
+        kirby()->languages()->count() => 'true',
+        default                       => implode(', ', $hiddenLanguages),
+      },
+      kirby()->defaultLanguage()->code()
+    ));
     return !$hidden;
+  }
+
+  public static function hasVisibilityPerLanguage(Page $module): bool
+  {
+    return kirby()->multilang() && (
+      ModulesField::forModule($module)?->visibilityPerLanguage()
+      ?? option('medienbaecker.modules.visibilityPerLanguage', false) === true
+    );
+  }
+
+  // The language the visibility button works for, null for all of them
+  private static function visibilityLanguage(Page $child): ?string
+  {
+    if (self::isHiddenEverywhere($child) || self::hasVisibilityPerLanguage($child) === false) {
+      return null;
+    }
+    return kirby()->language()->code();
+  }
+
+  public static function isHiddenEverywhere(Page $child): bool
+  {
+    return $child->content(kirby()->defaultLanguage()?->code())->hidden()->toBool();
+  }
+
+  private static function hiddenLanguages(Page $child): array
+  {
+    return array_values(array_intersect(
+      $child->content(kirby()->defaultLanguage()->code())->hidden()->split(),
+      kirby()->languages()->codes()
+    ));
   }
 
   private static function invalidMessage(array $codes): string
@@ -446,7 +507,7 @@ class ModuleSectionRoutes
 
   public static function reconcileVisibility(Page $module): Page
   {
-    if ($module->isHidden() || !self::isInvalid($module)) {
+    if (self::isHiddenEverywhere($module) || !self::isInvalid($module)) {
       return $module;
     }
     return kirby()->impersonate(

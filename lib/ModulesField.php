@@ -58,6 +58,13 @@ class ModulesField extends DisplayField
   #[Prop(export: false)]
   protected array|string $templatesIgnore = [];
 
+  /**
+   * Whether editors show and hide modules in each language
+   * separately. Overrides the global option.
+   */
+  #[Prop(export: false)]
+  protected bool|null $visibilityPerLanguage = null;
+
   protected array|null $parsedTemplates = null;
 
   /**
@@ -137,7 +144,8 @@ class ModulesField extends DisplayField
           return ModuleSectionRoutes::toggleVisibility(
             container: $field->container(),
             childId: $childId,
-            hidden: $this->requestBody('hidden')
+            hidden: $this->requestBody('hidden'),
+            everywhere: $this->requestBody('everywhere') === true
           );
         },
       ],
@@ -436,6 +444,11 @@ class ModulesField extends DisplayField
   public function total(): int
   {
     return $this->container()?->children()->count() ?? 0;
+  }
+
+  public function visibilityPerLanguage(): bool|null
+  {
+    return $this->visibilityPerLanguage;
   }
 
   public function validateMax(): bool

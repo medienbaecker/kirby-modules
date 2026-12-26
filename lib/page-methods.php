@@ -80,11 +80,17 @@ return [
     return $this->intendedTemplate()->name() === 'modules';
   },
 
-  // Hidden state lives on the default language only. content(null) would
-  // read the current Panel language instead.
-  'isHidden' => function () {
-    $language = kirby()->defaultLanguage()?->code();
-    return $this->content($language)->hidden()->toBool();
+  // Hidden state lives on the default language only: `true` or, with
+  // `visibilityPerLanguage`, the codes of the languages it is hidden in.
+  // content(null) would read the current Panel language instead.
+  'isHidden' => function (?string $language = null) {
+    $hidden = $this->content(kirby()->defaultLanguage()?->code())->hidden();
+    $language ??= kirby()->language()?->code();
+
+    return $hidden->toBool() || (
+      in_array($language, $hidden->split(), true) &&
+      ModuleSectionRoutes::hasVisibilityPerLanguage($this)
+    );
   },
 
   'filePool' => function () {

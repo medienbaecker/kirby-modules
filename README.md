@@ -124,6 +124,18 @@ fields:
 
 Or set it in your [config](#config-options) to apply site-wide.
 
+On multi-language sites, a module is shown or hidden in all languages at once. Set `visibilityPerLanguage: true` to let editors do it for each language:
+
+```yml
+# site/blueprints/pages/home.yml
+fields:
+  hero:
+    type: modules
+    visibilityPerLanguage: true
+```
+
+The button on the card then only affects the language you're editing, and "Hide in all languages" in the card's dropdown hides the module everywhere. New modules still start hidden in all languages, and the first click shows them in all of them. Like `autopublish`, it can also be set in your [config](#config-options), and the field wins.
+
 Every module card has a preview button. Visible modules link to the module's anchor on the live page. Hidden modules get a signed preview URL (token + `_module` query param) instead, so authors can verify them on the live URL without a Panel login, as long as the page itself is published.
 
 ### Anchors
@@ -283,6 +295,7 @@ Kirby releases a lock 10 minutes after the last edit. If someone leaves without 
 | `label`           | `string` | Field label (default: the field name, e.g. "Modules")                                                          |
 | `empty`           | `string` | Empty state text                                                                                               |
 | `autopublish`     | `bool`   | Override the global [`autopublish`](#config-options) for this field (a module's own `autopublish` flag wins)   |
+| `visibilityPerLanguage` | `bool` | Override the global [`visibilityPerLanguage`](#config-options) for this field                         |
 | `layout`          | `string` | Set a `data-layout` value on the list for [custom layouts](#custom-layouts) styled in Panel CSS                |
 
 Type names work with or without the `module.` prefix.
@@ -370,7 +383,7 @@ The same method works on a page collection: `$pages->modules()` merges the modul
 | `$page->createModule($props)`   | Create a module from code                                    |
 | `$page->hasModules()`           | Page has a modules field                                     |
 | `$page->isModule()`             | Page is a module                                             |
-| `$module->isHidden()`           | Module is hidden (always reads the default language)         |
+| `$module->isHidden()`           | Module is hidden in the current language, or the given one   |
 | `$page->filePool()`             | Files for blueprint queries (host page if module, else self) |
 | `$module->moduleId()`           | CSS BEM class (e.g. `module--text`)                          |
 | `$module->moduleName()`         | Blueprint title                                              |
@@ -516,6 +529,9 @@ panel.events.emit("modules.published", { parent: "pages/home" });
 return [
   // Create new modules visible instead of hidden (default: false)
   'medienbaecker.modules.autopublish' => true,
+
+  // Show and hide modules in each language separately (default: false)
+  'medienbaecker.modules.visibilityPerLanguage' => true,
 
   // Override the page model for all module types
   'medienbaecker.modules.model' => CustomModulePage::class,

@@ -23,6 +23,7 @@ class ModuleSectionItem
       'moduleName'        => $blueprint ? static::label($child) : I18n::translate('modules.missingTemplate'),
       'icon'              => $blueprint ? $blueprint->icon() : 'alert',
       'hidden'            => $child->isHidden(),
+      'canHideEverywhere' => ModuleSectionRoutes::hasVisibilityPerLanguage($child) && !ModuleSectionRoutes::isHiddenEverywhere($child),
       'hasFields'         => $blueprint && !empty($blueprint->fields()),
       'hasPendingChanges' => $child->hasPendingChangesDeep(),
       'tabs'              => $blueprint ? $blueprint->tabs()->toButtonsProps() : [],
@@ -47,6 +48,7 @@ class ModuleSectionItem
     $options = $child->panel()->options(['preview']);
     $options['move'] = ModuleSectionRoutes::canMove($child);
     $options['visibility'] = ModuleSectionRoutes::canToggleVisibility($child);
+    $options['hideEverywhere'] = ModuleSectionRoutes::canHideEverywhere($child);
 
     // Kirby disables changeTemplate without a blueprint, but changing
     // the type is the way to recover such a module
