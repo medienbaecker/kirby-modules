@@ -61,7 +61,7 @@ class ModuleSectionItem
   private static function previewUrl(Page $child): ?string
   {
     if ($child->isHidden()) {
-      return $child->previewUrl();
+      return $child->previewUrl('changes');
     }
     $host = $child instanceof ModulePage ? $child->hostPage() : $child->parent()?->parentModel();
     return $host ? $host->url() . '#' . $child->slug() : null;

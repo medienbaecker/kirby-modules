@@ -367,9 +367,7 @@ class ModuleSectionRoutes
     $hidden = $child->isHidden();
     $language = self::visibilityLanguage($child);
 
-    if ($hidden && $child->hasPendingChangesDeep()) {
-      throw new InvalidArgumentException(message: t('modules.visibility.unsaved'));
-    }
+    if ($hidden) self::ensureNoPendingChanges($child, $language);
 
     $invalid = $hidden ? self::invalidLanguages($child) : [];
     if ($language !== null) $invalid = array_intersect($invalid, [$language]);
@@ -398,6 +396,24 @@ class ModuleSectionRoutes
       kirby()->defaultLanguage()->code()
     ));
     return !$hidden;
+  }
+
+  // Without a language, the module is about to show in all of them
+  private static function ensureNoPendingChanges(Page $child, ?string $language): void
+  {
+    if ($child->hasPendingChangesDeep()) {
+      throw new InvalidArgumentException(message: t('modules.visibility.unsaved'));
+    }
+    if ($language !== null) return;
+
+    $pending = kirby()->languages()->filter(
+      fn($language) => ModuleChangesCascade::hasPending($child, $language->code())
+    );
+    if ($pending->count() > 0) {
+      throw new InvalidArgumentException(message: tt('modules.visibility.unsaved.languages', [
+        'languages' => implode(', ', $pending->values(fn($language) => $language->name()))
+      ]));
+    }
   }
 
   public static function hasVisibilityPerLanguage(Page $module): bool
