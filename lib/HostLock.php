@@ -3,6 +3,7 @@
 namespace Medienbaecker\Modules;
 
 use Kirby\Cms\App;
+use Kirby\Cms\Language;
 use Kirby\Cms\Languages;
 use Kirby\Cms\Page;
 use Kirby\Cms\Site;
@@ -94,7 +95,6 @@ class HostLock
 
     $changes = $host->version('changes');
     $latest = $host->version('latest');
-    $storage = $host->storage();
     foreach (Languages::ensure() as $language) {
       if (!$changes->exists($language) || !$old->version('changes')->isIdentical('latest', $language)) {
         continue;
@@ -107,13 +107,19 @@ class HostLock
       );
       if ($changes->lock($language)->isActive()) $fields['lock'] = $mirror['lock'] ?? null;
 
-      // Written directly to keep the editor's lock and its age
-      $storage->update(VersionId::changes(), $language, $fields);
-      if ($storage instanceof PlainTextStorage) {
-        touch($storage->contentFile(VersionId::changes(), $language), $modified);
-      }
-      VersionCache::remove($changes, $language);
+      static::writeChanges($host, $language, $fields, $modified);
     }
+  }
+
+  // Written directly to keep the editor's lock and its age
+  public static function writeChanges(Page|Site $model, Language $language, array $fields, ?int $modified): void
+  {
+    $storage = $model->storage();
+    $storage->update(VersionId::changes(), $language, $fields);
+    if ($storage instanceof PlainTextStorage) {
+      touch($storage->contentFile(VersionId::changes(), $language), $modified);
+    }
+    VersionCache::remove($model->version('changes'), $language);
   }
 
   // Delete and move affect the changes of every language

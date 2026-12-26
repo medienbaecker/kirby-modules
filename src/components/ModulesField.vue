@@ -1033,6 +1033,11 @@ export default {
         this.$panel.view.reload();
         return;
       }
+      // Expected refusals: Kirby would add the request's details to the message
+      if (e?.key === "error.invalidArgument") {
+        this.$panel.notification.error({ message: e.message });
+        return;
+      }
       // notification.error unwraps Error/RequestError objects itself
       this.$panel.notification.error(e);
     },

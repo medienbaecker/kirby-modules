@@ -9,7 +9,7 @@ use Kirby\Cms\Page;
 use Kirby\Cms\Site;
 use Kirby\Content\LockedContentException;
 use Kirby\Content\VersionCache;
-use Kirby\Content\VersionId;
+use Kirby\Exception\FormValidationException;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Exception\NotFoundException;
 use Kirby\Exception\PermissionException;
@@ -369,13 +369,7 @@ class ModuleSectionRoutes
 
     if ($hidden) self::ensureNoPendingChanges($child, $language);
 
-    $invalid = $hidden ? self::invalidLanguages($child) : [];
-    if ($language !== null) $invalid = array_intersect($invalid, [$language]);
-    if ($invalid !== []) {
-      throw new InvalidArgumentException(
-        message: self::invalidMessage($invalid)
-      );
-    }
+    if ($hidden) self::ensureValid($child, $language);
 
     if ($language === null) {
       self::writeHidden($child, $hidden ? null : 'true', kirby()->defaultLanguage()?->code());
@@ -406,12 +400,13 @@ class ModuleSectionRoutes
     }
     if ($language !== null) return;
 
-    $pending = kirby()->languages()->filter(
-      fn($language) => ModuleChangesCascade::hasPending($child, $language->code())
+    $pending = array_filter(
+      self::translations($child),
+      fn($code) => ModuleChangesCascade::hasPending($child, $code)
     );
-    if ($pending->count() > 0) {
+    if ($pending !== []) {
       throw new InvalidArgumentException(message: tt('modules.visibility.unsaved.languages', [
-        'languages' => implode(', ', $pending->values(fn($language) => $language->name()))
+        'languages' => self::languageNames($pending)
       ]));
     }
   }
@@ -447,13 +442,25 @@ class ModuleSectionRoutes
     ));
   }
 
-  private static function invalidMessage(array $codes): string
+  private static function ensureValid(Page $child, ?string $language): void
   {
-    if (kirby()->multilang() === false) {
-      return t('error.form.incomplete');
+    $errors = self::formErrors($child, $language);
+    if ($errors === []) return;
+
+    $details = [];
+    foreach ($errors as $code => $fields) {
+      foreach ($fields as $name => $error) {
+        $prefix = count($errors) > 1 ? self::languageNames([$code]) . ': ' : '';
+        $details["$code/$name"] = [...$error, 'label' => $prefix . $error['label']];
+      }
     }
-    $names = array_map(fn($c) => kirby()->language($c)?->name() ?? $c, $codes);
-    return tt('modules.visibility.invalid', ['languages' => implode(', ', $names)]);
+
+    throw new FormValidationException(
+      message: kirby()->multilang()
+        ? tt('modules.visibility.invalid', ['languages' => self::languageNames(array_keys($errors))])
+        : t('error.form.incomplete'),
+      details: $details
+    );
   }
 
   // Mirror to _changes too. Version::publish overwrites latest with the
@@ -467,10 +474,12 @@ class ModuleSectionRoutes
 
     $changes = $child->version('changes');
     if ($changes->exists($language)) {
-      // Written directly to keep the editor's lock
-      $language = Language::ensure($language);
-      $child->storage()->update(VersionId::changes(), $language, [...$changes->read($language), 'hidden' => $value]);
-      VersionCache::remove($changes, $language);
+      HostLock::writeChanges(
+        $child,
+        Language::ensure($language),
+        [...$changes->read($language), 'hidden' => $value],
+        $changes->modified($language)
+      );
     }
 
     return $child;
@@ -539,21 +548,37 @@ class ModuleSectionRoutes
 
   public static function isInvalid(Page $module): bool
   {
-    return self::invalidLanguages($module) !== [];
+    return self::formErrors($module) !== [];
   }
 
-  public static function invalidLanguages(Page $module): array
+  // Languages without a saved translation repeat the default language
+  private static function translations(Page $module): array
   {
-    $codes = kirby()->multilang() ? kirby()->languages()->codes() : ['current'];
+    return array_filter(
+      kirby()->languages()->codes(),
+      fn($code) => $module->version('latest')->exists($code)
+    );
+  }
+
+  private static function languageNames(array $codes): string
+  {
+    return implode(', ', array_map(fn($code) => kirby()->language($code)->name(), $codes));
+  }
+
+  private static function formErrors(Page $module, ?string $language = null): array
+  {
+    $codes = match (true) {
+      $language !== null   => [$language],
+      kirby()->multilang() => self::translations($module),
+      default              => ['current'],
+    };
     $fields = $module->blueprint()->fields();
-    $invalid = [];
+    $errors = [];
     foreach ($codes as $code) {
       $form = new Form(fields: $fields, model: $module, language: $code);
       $form->fill($module->content($code)->toArray());
-      if ($form->errors() !== []) {
-        $invalid[] = $code;
-      }
+      if ($form->errors() !== []) $errors[$code] = $form->errors();
     }
-    return $invalid;
+    return $errors;
   }
 }
