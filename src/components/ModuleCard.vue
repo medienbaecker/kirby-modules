@@ -28,7 +28,7 @@
           </k-button>
         </div>
         <button ref="visibility" type="button" class="k-module-visibility" :data-hidden="module.hidden"
-          :aria-label="$t('modules.visibility') + ': ' + (module.hidden ? $t('modules.hidden') : $t('modules.visible'))" :disabled="!permissions.update"
+          :aria-label="$t('modules.visibility') + ': ' + (module.hidden ? $t('modules.hidden') : $t('modules.visible'))" :disabled="!permissions.visibility"
           @click.stop="$emit('toggle-visibility')">
           <span>{{ module.hidden ? $t('modules.hidden') : $t('modules.visible') }}</span>
           <k-icon :type="module.hidden ? 'hidden' : 'preview'" />
@@ -179,7 +179,7 @@ export default {
               icon: this.module.hidden ? "preview" : "hidden",
               label: this.module.hidden ? this.$t("publish") : this.$t("modules.unpublish"),
               click: () => this.$emit("toggle-visibility"),
-              disabled: !p.update,
+              disabled: !p.visibility,
             },
             ...(this.module.previewUrl ? [{
               icon: "open",

@@ -28,16 +28,23 @@ class ModuleChangesCascade
   // Mirrored changes are identical, so they don't count
   public static function hasPending(Page $module): bool
   {
-    $own = $module->guards()->isAvailable('update') ? [$module] : [];
+    return ($module->guards()->isAvailable('update') && static::isPending($module))
+      || static::hasPendingBelow($module);
+  }
 
-    foreach ([...$own, ...static::descendants($module)] as $page) {
-      $changes = $page->version('changes');
-      if ($changes->exists('current') && !$changes->isIdentical('latest', 'current')) {
-        return true;
-      }
+  public static function hasPendingBelow(Page|Site $model): bool
+  {
+    foreach (static::descendants($model) as $page) {
+      if (static::isPending($page)) return true;
     }
 
     return false;
+  }
+
+  private static function isPending(Page $page): bool
+  {
+    $changes = $page->version('changes');
+    return $changes->exists('current') && !$changes->isIdentical('latest', 'current');
   }
 
   public static function validate(Page|Site $model): void

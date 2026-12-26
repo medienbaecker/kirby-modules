@@ -20,6 +20,7 @@
   "hidden": "Hidden",
   "visible": "Visible",
   "visibility": "Visibility",
+  "visibility.unsaved": "Save your changes before publishing this module.",
   "visibility.invalid": "Fix the errors in {{ languages }} before publishing this module.",
   "deleteAll.confirm": "Do you really want to delete all modules?",
   "delete.confirm": "Do you really want to delete the module <strong>{{ title }}</strong>?",

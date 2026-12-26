@@ -58,7 +58,7 @@ let pageRequestsStarted = 0;
 // The dirty marker (see dirtyParent) must never reach the server:
 // unknown fields in a save/publish payload pass through into the
 // content file.
-function wrapContentRequest(panel) {
+export function wrapContentRequest(panel) {
   const content = panel.content;
   if (content.request._wrapped) return;
   const original = content.request.bind(content);
@@ -265,7 +265,6 @@ export default {
     },
   },
   created() {
-    wrapContentRequest(this.$panel);
     fields.add(this);
     this._merged = {};
     this._failedSaves = {};

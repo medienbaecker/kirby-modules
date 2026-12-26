@@ -9,6 +9,7 @@ use Medienbaecker\Modules\ModulesLicense;
 use Medienbaecker\Modules\ModuleVisibilityButton;
 use Medienbaecker\Modules\ModuleMoveDialog;
 use Medienbaecker\Modules\ModuleVisibilityDialog;
+use Medienbaecker\Modules\ModulesPreviewViewController;
 use Medienbaecker\Modules\PageDeleteDialog;
 use Medienbaecker\Modules\PageDuplicateDialog;
 
@@ -20,6 +21,14 @@ return [
       ],
       'page.duplicate' => [
         'action' => PageDuplicateDialog::class,
+      ],
+    ],
+    'views' => [
+      'page.preview' => [
+        'action' => ModulesPreviewViewController::class,
+      ],
+      'site.preview' => [
+        'action' => ModulesPreviewViewController::class,
       ],
     ],
   ],

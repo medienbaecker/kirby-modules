@@ -345,10 +345,28 @@ class ModuleSectionRoutes
     return ['status' => 'ok'];
   }
 
+  // The hidden state is written to the default language, which guards
+  // can lock while the current one is editable
+  public static function canToggleVisibility(Page $child): bool
+  {
+    $kirby = kirby();
+    $current = $kirby->language()?->code();
+
+    try {
+      $kirby->setCurrentLanguage($kirby->defaultLanguage()?->code());
+      return $child->guards()->isAvailable('update');
+    } finally {
+      $kirby->setCurrentLanguage($current);
+    }
+  }
+
   public static function flipHidden(Page $child): bool
   {
     self::ensureModuleAndHostUnlocked($child);
     $hidden = $child->isHidden();
+    if ($hidden && $child->hasPendingChangesDeep()) {
+      throw new InvalidArgumentException(message: t('modules.visibility.unsaved'));
+    }
     if ($hidden && $invalid = self::invalidLanguages($child)) {
       throw new InvalidArgumentException(
         message: self::invalidMessage($invalid)

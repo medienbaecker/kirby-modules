@@ -1,10 +1,11 @@
-import ModulesField from "./components/ModulesField.vue";
+import ModulesField, { wrapContentRequest } from "./components/ModulesField.vue";
 import ModuleTypeGrid from "./components/ModuleTypeGrid.vue";
 import ModuleCreateDialog from "./components/ModuleCreateDialog.vue";
 import ModuleChangeTypeDialog from "./components/ModuleChangeTypeDialog.vue";
 import ModulesLicenseDialog from "./components/ModulesLicenseDialog.vue";
 
 panel.plugin("medienbaecker/modules", {
+  created: (app) => wrapContentRequest(app.$panel),
   components: {
     "k-modules-field": ModulesField,
     "k-module-type-grid": ModuleTypeGrid,

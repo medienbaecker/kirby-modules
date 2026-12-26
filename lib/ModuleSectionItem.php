@@ -46,6 +46,7 @@ class ModuleSectionItem
   {
     $options = $child->panel()->options(['preview']);
     $options['move'] = ModuleSectionRoutes::canMove($child);
+    $options['visibility'] = ModuleSectionRoutes::canToggleVisibility($child);
 
     // Kirby disables changeTemplate without a blueprint, but changing
     // the type is the way to recover such a module

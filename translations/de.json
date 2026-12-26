@@ -20,6 +20,7 @@
   "hidden": "Verborgen",
   "visible": "Sichtbar",
   "visibility": "Sichtbarkeit",
+  "visibility.unsaved": "Speichere zuerst deine Änderungen, bevor du dieses Modul veröffentlichst.",
   "visibility.invalid": "Behebe die Fehler in {{ languages }}, bevor du dieses Modul veröffentlichst.",
   "deleteAll.confirm": "Möchtest du wirklich alle Module löschen?",
   "delete.confirm": "Willst du das Modul <strong>{{ title }}</strong> wirklich löschen?",
