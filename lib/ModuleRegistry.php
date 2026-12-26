@@ -275,10 +275,10 @@ class ModuleRegistry
       ->filter(fn($sibling) => $sibling->id() !== $module->id())
       ->values(fn($sibling) => $sibling->uid());
 
-    return self::uniqueSlug($container->id(), $module->uid(), $reserved) ?? $module->uid();
+    return self::uniqueSlug($container->id(), $module->uid(), $reserved, $module) ?? $module->uid();
   }
 
-  public static function uniqueSlug(string $parentId, string $slug, array $reserved = []): ?string
+  public static function uniqueSlug(string $parentId, string $slug, array $reserved = [], ?Page $except = null): ?string
   {
     $parentId = str_replace('+', '/', $parentId);
     $parentId = preg_replace('#^pages/#', '', $parentId);
@@ -289,6 +289,18 @@ class ModuleRegistry
 
     // Match the create guard, which checks the slug against drafts too.
     $siblings = $parent->childrenAndDrafts();
+
+    // Anchors share one page, so check its other modules fields as well.
+    if ($parent->isModuleContainer()) {
+      foreach (($parent->parent() ?? $parent->site())->childrenAndDrafts()->filter(fn($page) => $page->isModuleContainer()) as $container) {
+        $siblings = $siblings->add($container->childrenAndDrafts());
+      }
+    }
+
+    if ($except) {
+      $siblings = $siblings->not($except);
+    }
+
     while ($siblings->findBy('slug', $slug) || $siblings->findBy('uid', $slug) || in_array($slug, $reserved, true)) {
       $slug = Str::increment($slug, '-', 2);
     }
